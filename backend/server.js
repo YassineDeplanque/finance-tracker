@@ -9,6 +9,7 @@ import recurringRoutes from './routes/recurringRoutes.js';
 import importRoutes from './routes/importRoutes.js';
 import goalRoutes from './routes/goalRoutes.js';
 import { startRecurringScheduler } from './lib/recurring.js';
+import { runMigrations } from './lib/migrate.js';
 
 dotenv.config();
 
@@ -53,8 +54,15 @@ app.use('/recurring', recurringRoutes);
 app.use('/import', importRoutes);
 app.use('/goal', goalRoutes);
 
-app.listen(port, () => {
+app.listen(port, async () => {
     console.log("Server running on port ", port);
+    // Bring the database up to date (new tables and columns) before anything uses them
+    try {
+        const applied = await runMigrations();
+        if (applied.length) console.log("Database migrations applied:", applied.join(", "));
+    } catch (err) {
+        console.error("Database migrations failed:", err.message);
+    }
     // Adds subscriptions, rent, salary... on their due date
     startRecurringScheduler();
 });

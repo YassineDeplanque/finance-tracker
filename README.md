@@ -102,7 +102,7 @@ docker run -d --name finance-mysql --restart unless-stopped \
 
 `backend/finance.sql` creates the tables (`user`, `income`, `expenses`, `budget`) with a few sample rows.
 
-**Existing database?** Apply the migrations in `backend/migrations/` in order. For example, `001_decimal_notes_budgets.sql` switches amounts to `DECIMAL`, adds notes and creates the `budget` table; `002_recurring.sql` adds recurring payments; `003_bank_import.sql` adds statement imports; `004_goals.sql` adds savings goals.
+**Existing database?** The API applies the missing migrations of `backend/migrations/` by itself when it starts (they are listed in a `schema_migrations` table). To apply them by hand instead, run them in order. For example, `001_decimal_notes_budgets.sql` switches amounts to `DECIMAL`, adds notes and creates the `budget` table; `002_recurring.sql` adds recurring payments; `003_bank_import.sql` adds statement imports; `004_goals.sql` adds savings goals.
 
 ### 2. Backend
 
