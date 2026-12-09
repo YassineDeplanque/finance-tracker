@@ -9,6 +9,7 @@ import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
 import Contact from './pages/Contact';
 import Budgets from './pages/Budgets';
+import Recurring from './pages/Recurring';
 import Settings from './pages/Settings';
 import NotFound from './pages/NotFound';
 import ProtectedRoutes, { GuestRoutes } from './components/ProtectedRoutes';
@@ -24,6 +25,7 @@ function App() {
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/transactions" element={<Transactions />} />
                 <Route path="/budgets" element={<Budgets />} />
+                <Route path="/recurring" element={<Recurring />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/settings" element={<Settings />} />
               </Route>

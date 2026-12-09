@@ -32,6 +32,12 @@ It started as a personal tool and grew into a complete SaaS-style application th
 - Monthly limit per expense category, with progress bars that turn amber at 80% and red when over
 - Overview of the month (spent, left, days left) and the spending that has no budget yet
 
+### Recurring payments
+- Subscriptions (Netflix, Spotify…), bills (rent, electricity…) and recurring income (salary…), weekly, monthly or yearly, with an optional end date
+- Added to your transactions automatically on each due date: the server checks every hour and when you open the app
+- Pause / resume, a 30-day upcoming list and your monthly fixed costs at a glance
+- "Repeat" option in the transaction dialog; generated transactions show a ↻ icon
+
 ### Feedback
 - Built-in form to report a bug or suggest an idea, sent with **EmailJS**
 
@@ -71,7 +77,7 @@ docker run -d --name finance-mysql --restart unless-stopped \
 
 `backend/finance.sql` creates the tables (`user`, `income`, `expenses`, `budget`) with a few sample rows.
 
-**Existing database?** Apply the migrations in `backend/migrations/` in order. For example, `001_decimal_notes_budgets.sql` switches amounts to `DECIMAL`, adds notes and creates the `budget` table.
+**Existing database?** Apply the migrations in `backend/migrations/` in order. For example, `001_decimal_notes_budgets.sql` switches amounts to `DECIMAL`, adds notes and creates the `budget` table; `002_recurring.sql` adds recurring payments.
 
 ### 2. Backend
 
@@ -135,6 +141,7 @@ npm start
 
 - Set `CLIENT_URL` to the deployed frontend URL and `REACT_APP_API_URL` to the deployed API URL.
 - Set `DB_SSL=true` if the database provider requires SSL.
+- Set `TZ` (e.g. `TZ=Europe/Paris`) on the API server so recurring payments are added on the right day.
 - Use long random values for `JWT_SECRET` and `SESSION_SECRET`.
 - `app.set("trust proxy", 1)` is enabled so rate limiting sees the real client IP behind one proxy.
 

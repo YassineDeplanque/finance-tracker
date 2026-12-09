@@ -5,6 +5,8 @@ import session from 'express-session';
 import transactionRoutes from './routes/transactionRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import budgetRoutes from './routes/budgetRoutes.js';
+import recurringRoutes from './routes/recurringRoutes.js';
+import { startRecurringScheduler } from './lib/recurring.js';
 
 dotenv.config();
 
@@ -43,7 +45,10 @@ app.use(session({
 app.use('/transaction', transactionRoutes);
 app.use('/user', userRoutes);
 app.use('/budget', budgetRoutes);
+app.use('/recurring', recurringRoutes);
 
 app.listen(port, () => {
     console.log("Server running on port ", port);
+    // Adds subscriptions, rent, salary... on their due date
+    startRecurringScheduler();
 });

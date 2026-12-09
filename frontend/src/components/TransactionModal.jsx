@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { ArrowDownLeft, ArrowUpRight, Copy, Trash2 } from "lucide-react";
 import { apiErrorMessage } from "../api/axios";
 import { useToast } from "../context/ToastContext";
-import { EXPENSE_CATEGORIES, categoryMeta } from "../lib/categories";
-import { toInputDate } from "../lib/format";
+import { formatDate, toInputDate } from "../lib/format";
+import { dayToDate, saveRecurring } from "../lib/recurring";
 import { saveTransaction } from "../lib/transactionApi";
 import { notifyTransactionsChanged } from "../lib/useTransactions";
+import CategoryGrid from "./CategoryGrid";
 import { Field, Modal, SegmentedControl, Spinner } from "./ui";
 
 const INCOME_SUGGESTIONS = ["Salary", "Freelance", "Refund", "Gift", "Investments"];
@@ -14,7 +16,16 @@ const NOTE_MAX = 255;
 // amounts can come back with float noise from old data: show them as "36,90"
 const amountText = (n) => Number(n).toFixed(2).replace(".", ",");
 
+const REPEAT_OPTIONS = [
+  { value: "", label: "Never" },
+  { value: "weekly", label: "Weekly" },
+  { value: "monthly", label: "Monthly" },
+  { value: "yearly", label: "Yearly" },
+];
+const EVERY = { weekly: "every week", monthly: "every month", yearly: "every year" };
+
 const formFrom = (tx, keepDate) => ({
+  repeat: "",
   type: tx.type,
   amount: amountText(tx.amount),
   label: tx.label,
@@ -30,8 +41,9 @@ const formFrom = (tx, keepDate) => ({
  */
 function TransactionModal({ open, onClose, transaction = null, template = null, defaultType = "expense", onDelete, onDuplicate }) {
   const toast = useToast();
+  const navigate = useNavigate();
   const editing = !!transaction;
-  const [form, setForm] = useState(() => ({ type: defaultType, amount: "", label: "", note: "", date: toInputDate() }));
+  const [form, setForm] = useState(() => ({ type: defaultType, amount: "", label: "", note: "", date: toInputDate(), repeat: "" }));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
@@ -41,7 +53,7 @@ function TransactionModal({ open, onClose, transaction = null, template = null, 
     setSaving(false);
     if (transaction) setForm(formFrom(transaction, true));
     else if (template) setForm(formFrom(template, false));
-    else setForm({ type: defaultType || "expense", amount: "", label: "", note: "", date: toInputDate() });
+    else setForm({ type: defaultType || "expense", amount: "", label: "", note: "", date: toInputDate(), repeat: "" });
   }, [open, transaction, template, defaultType]);
 
   const isIncome = form.type === "income";
@@ -58,6 +70,7 @@ function TransactionModal({ open, onClose, transaction = null, template = null, 
     if (Object.keys(found).length) return;
 
     setSaving(true);
+    if (form.repeat && !editing) return saveAsRecurring(amount);
     try {
       await saveTransaction(
         { type: form.type, amount, label: form.label.trim(), date: form.date, note: form.note.trim() },
@@ -65,6 +78,34 @@ function TransactionModal({ open, onClose, transaction = null, template = null, 
       );
       toast.success(editing ? "Transaction updated" : isIncome ? "Income added" : "Expense added");
       notifyTransactionsChanged();
+      onClose();
+    } catch (err) {
+      toast.error(apiErrorMessage(err));
+      setSaving(false);
+    }
+  };
+
+  // "Repeat" picked: create a recurring payment; the server adds this first
+  // transaction itself if its date has come.
+  const saveAsRecurring = async (amount) => {
+    const label = form.label.trim();
+    const note = form.note.trim();
+    const kind = isIncome ? "income" : label === "Subscriptions" ? "subscription" : "bill";
+    try {
+      const { recurring } = await saveRecurring({
+        kind,
+        // the note names it ("Netflix", "Rent"); otherwise the category does
+        name: (isIncome ? label : note || label).slice(0, 100),
+        label,
+        amount,
+        frequency: form.repeat,
+        start_date: form.date,
+        note: isIncome ? note : "",
+        backfill: true,
+      });
+      toast.success(`${recurring.name} repeats ${EVERY[form.repeat]} · next on ${formatDate(dayToDate(recurring.next_date))}`, {
+        action: { label: "View", onClick: () => navigate("/recurring") },
+      });
       onClose();
     } catch (err) {
       toast.error(apiErrorMessage(err));
@@ -110,7 +151,7 @@ function TransactionModal({ open, onClose, transaction = null, template = null, 
           </button>
           <button type="submit" form="transaction-form" className="btn-primary" disabled={saving}>
             {saving && <Spinner />}
-            {editing ? "Save" : "Add transaction"}
+            {editing ? "Save" : form.repeat ? "Add recurring" : "Add transaction"}
           </button>
         </>
       }
@@ -175,25 +216,7 @@ function TransactionModal({ open, onClose, transaction = null, template = null, 
           </Field>
         ) : (
           <Field label="Category" error={errors.label}>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {EXPENSE_CATEGORIES.map((c) => {
-                const { icon: Icon, color } = categoryMeta(c);
-                const active = form.label === c;
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setForm((f) => ({ ...f, label: c }))}
-                    className={`flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-[12px] font-medium transition-colors ${
-                      active ? "border-brand-500 bg-brand-50 text-brand-700" : "border-line text-ink-soft hover:bg-canvas"
-                    }`}
-                  >
-                    <Icon className="h-[18px] w-[18px]" style={{ color }} />
-                    <span className="w-full truncate text-center">{c}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <CategoryGrid value={form.label} onChange={(label) => setForm((f) => ({ ...f, label }))} />
           </Field>
         )}
 
@@ -218,6 +241,24 @@ function TransactionModal({ open, onClose, transaction = null, template = null, 
             />
           </Field>
         </div>
+
+        {!editing && (
+          <Field
+            label="Repeat"
+            hint={
+              form.repeat
+                ? `Added automatically ${EVERY[form.repeat]} from this date. Manage it in Recurring.`
+                : null
+            }
+          >
+            <SegmentedControl
+              value={form.repeat}
+              onChange={(repeat) => setForm((f) => ({ ...f, repeat }))}
+              options={REPEAT_OPTIONS}
+              size="sm"
+            />
+          </Field>
+        )}
       </form>
     </Modal>
   );

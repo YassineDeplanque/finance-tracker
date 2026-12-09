@@ -1,5 +1,5 @@
 import { Link, NavLink } from "react-router-dom";
-import { LayoutDashboard, ArrowLeftRight, MessageSquare, LogOut, Target, Settings } from "lucide-react";
+import { LayoutDashboard, ArrowLeftRight, MessageSquare, LogOut, Target, Settings, Repeat } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { Logo } from "./ui";
 
@@ -7,6 +7,7 @@ export const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { to: "/budgets", label: "Budgets", icon: Target },
+  { to: "/recurring", label: "Recurring", icon: Repeat },
   { to: "/contact", label: "Feedback", icon: MessageSquare },
 ];
 
@@ -109,7 +110,7 @@ export function MobileNav() {
         </div>
       </header>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}

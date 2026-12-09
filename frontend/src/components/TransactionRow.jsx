@@ -1,4 +1,4 @@
-import { Copy, Trash2 } from "lucide-react";
+import { Copy, Repeat, Trash2 } from "lucide-react";
 import { categoryMeta, incomeMeta } from "../lib/categories";
 import { formatCurrency, formatDate } from "../lib/format";
 import { useTransactionModal } from "../context/TransactionModalContext";
@@ -35,7 +35,14 @@ function TransactionRow({ tx, showDate = true, actions = true }) {
       </span>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-medium">{tx.label}</p>
+        <p className="flex items-center gap-1.5 text-[15px] font-medium">
+          <span className="truncate">{tx.label}</span>
+          {tx.recurring_id && (
+            <span title="Added automatically from a recurring payment" className="shrink-0 text-ink-faint">
+              <Repeat className="h-3.5 w-3.5" aria-label="Recurring" />
+            </span>
+          )}
+        </p>
         <p className="truncate text-[13px] text-ink-muted">{details}</p>
       </div>
 

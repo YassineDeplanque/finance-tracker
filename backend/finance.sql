@@ -4,6 +4,9 @@ SET time_zone = "+00:00";
 
 DROP TABLE IF EXISTS `budget`;
 DROP TABLE IF EXISTS `expenses`;
+DROP TABLE IF EXISTS `income`;
+DROP TABLE IF EXISTS `recurring`;
+DROP TABLE IF EXISTS `expenses`;
 CREATE TABLE IF NOT EXISTS `expenses` (
   `id` int NOT NULL AUTO_INCREMENT,
   `amount` decimal(10,2) NOT NULL,
@@ -11,8 +14,10 @@ CREATE TABLE IF NOT EXISTS `expenses` (
   `date` date NOT NULL,
   `note` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `user_id` int NOT NULL,
+  `recurring_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `fk_expenses_user` (`user_id`)
+  KEY `fk_expenses_user` (`user_id`),
+  KEY `fk_expenses_recurring` (`recurring_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 INSERT INTO `expenses` (`id`, `amount`, `category`, `date`, `user_id`) VALUES
@@ -28,8 +33,10 @@ CREATE TABLE IF NOT EXISTS `income` (
   `date` date NOT NULL,
   `note` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `user_id` int NOT NULL,
+  `recurring_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `fk_income_user` (`user_id`)
+  KEY `fk_income_user` (`user_id`),
+  KEY `fk_income_recurring` (`recurring_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 INSERT INTO `income` (`id`, `amount`, `source`, `date`, `user_id`) VALUES
@@ -62,6 +69,25 @@ CREATE TABLE IF NOT EXISTS `budget` (
   UNIQUE KEY `uq_budget_user_category` (`user_id`, `category`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+CREATE TABLE IF NOT EXISTS `recurring` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `kind` enum('subscription','bill','income') COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'bill',
+  `name` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
+  `label` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+  `amount` decimal(10,2) NOT NULL,
+  `frequency` enum('weekly','monthly','yearly') COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'monthly',
+  `start_date` date NOT NULL,
+  `next_date` date NOT NULL,
+  `end_date` date DEFAULT NULL,
+  `active` tinyint(1) NOT NULL DEFAULT 1,
+  `note` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_recurring_user` (`user_id`),
+  KEY `idx_recurring_due` (`active`, `next_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 ALTER TABLE `budget`
   ADD CONSTRAINT `fk_budget_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
@@ -70,4 +96,12 @@ ALTER TABLE `expenses`
 
 ALTER TABLE `income`
   ADD CONSTRAINT `fk_income_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `recurring`
+  ADD CONSTRAINT `fk_recurring_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE `expenses`
+  ADD CONSTRAINT `fk_expenses_recurring` FOREIGN KEY (`recurring_id`) REFERENCES `recurring` (`id`) ON DELETE SET NULL;
+
+ALTER TABLE `income`
+  ADD CONSTRAINT `fk_income_recurring` FOREIGN KEY (`recurring_id`) REFERENCES `recurring` (`id`) ON DELETE SET NULL;
 COMMIT;

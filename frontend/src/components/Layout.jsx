@@ -3,10 +3,13 @@ import { Outlet } from "react-router-dom";
 import { Sidebar, MobileNav } from "./Navbar";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { TransactionModalProvider } from "../context/TransactionModalContext";
+import { runRecurring } from "../lib/recurring";
 
 function Layout() {
   const { updateUser } = useAuth();
+  const toast = useToast();
 
   // Refresh the stored profile (name, email) once per visit.
   useEffect(() => {
@@ -15,6 +18,13 @@ function Layout() {
       .then((res) => res.data.user && updateUser(res.data.user))
       .catch(() => {});
   }, [updateUser]);
+
+  // Add the recurring payments (rent, subscriptions…) that fell due since the last visit.
+  useEffect(() => {
+    runRecurring()
+      .then((n) => n > 0 && toast.success(`${n} recurring payment${n === 1 ? "" : "s"} added to your transactions`))
+      .catch(() => {});
+  }, [toast]);
 
   return (
     <TransactionModalProvider>

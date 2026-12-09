@@ -132,9 +132,9 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`relative w-full ${size} rounded-t-3xl bg-white shadow-pop animate-slide-up sm:rounded-2xl`}
+        className={`relative flex max-h-[92dvh] w-full ${size} flex-col rounded-t-3xl bg-white shadow-pop animate-slide-up sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl`}
       >
-        <div className="flex items-start justify-between gap-4 px-6 pt-6">
+        <div className="flex shrink-0 items-start justify-between gap-4 px-6 pt-6">
           <div>
             <h2 id={titleId} className="text-lg font-semibold tracking-tight">
               {title}
@@ -145,9 +145,10 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             <X className="h-5 w-5" />
           </button>
         </div>
-        {children ? <div className="px-6 pb-6 pt-5">{children}</div> : <div className="h-5" />}
+        {/* Long forms scroll; title and buttons stay visible */}
+        {children ? <div className="min-h-0 overflow-y-auto px-6 pb-6 pt-5">{children}</div> : <div className="h-5 shrink-0" />}
         {footer && (
-          <div className="flex justify-end gap-2 border-t border-line px-6 py-4">{footer}</div>
+          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-line px-6 py-4">{footer}</div>
         )}
       </div>
     </div>,
