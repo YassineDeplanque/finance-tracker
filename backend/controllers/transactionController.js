@@ -29,8 +29,11 @@ const cleanNote = (note) => {
 const list = (kind, period) => async (req, res) => {
     const { table } = KINDS[kind];
     try {
+        // recurring_name / recurring_kind: the subscription, bill... that added it
         const [rows] = await pool.execute(
-            `SELECT * FROM ${table} WHERE user_id = ? ${PERIODS[period]} ORDER BY date DESC, id DESC`,
+            `SELECT t.*, r.name AS recurring_name, r.kind AS recurring_kind
+             FROM ${table} t LEFT JOIN recurring r ON r.id = t.recurring_id
+             WHERE t.user_id = ? ${PERIODS[period]} ORDER BY t.date DESC, t.id DESC`,
             [req.user.userId]
         );
         return res.status(200).json(rows);

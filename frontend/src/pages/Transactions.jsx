@@ -41,6 +41,7 @@ function Transactions() {
         (t) =>
           !q ||
           t.label.toLowerCase().includes(q) ||
+          t.name.toLowerCase().includes(q) ||
           t.note.toLowerCase().includes(q) ||
           String(t.amount).includes(q.replace(",", "."))
       )
@@ -113,7 +114,7 @@ function Transactions() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search category, note, amount"
+              placeholder="Search name, category, note, amount"
               className="input h-9 pl-9 text-sm"
               aria-label="Search transactions"
             />

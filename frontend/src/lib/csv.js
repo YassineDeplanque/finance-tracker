@@ -7,10 +7,11 @@ const cell = (value) => {
 };
 
 export function exportTransactionsCsv(list, filename) {
-  const header = ["Date", "Type", "Category / Source", "Amount", "Note"];
+  const header = ["Date", "Type", "Name", "Category / Source", "Amount", "Note"];
   const rows = list.map((t) => [
     toInputDate(t.date),
     t.type === "income" ? "Income" : "Expense",
+    t.name || "",
     t.label,
     (t.type === "income" ? t.amount : -t.amount).toFixed(2).replace(".", ","),
     t.note,

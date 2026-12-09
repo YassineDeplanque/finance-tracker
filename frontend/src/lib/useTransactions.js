@@ -6,8 +6,15 @@ const CHANGED = "transactions:changed";
 // Tell every mounted list to reload (after an add, edit, delete or undo).
 export const notifyTransactionsChanged = () => window.dispatchEvent(new Event(CHANGED));
 
+// name: the subscription / bill that added it ("Netflix"), when there is one.
+// Its note starts with that name, so the rest of the note is kept as `note`.
 const normalise = (rows, type, labelKey) =>
-  rows.map((r) => ({ ...r, type, label: r[labelKey], amount: Number(r.amount), note: r.note || "" }));
+  rows.map((r) => {
+    const name = r.recurring_name || "";
+    let note = r.note || "";
+    if (name && note.startsWith(name)) note = note.slice(name.length).replace(/^\s*·\s*/, "");
+    return { ...r, type, label: r[labelKey], amount: Number(r.amount), note, name, recurringKind: r.recurring_kind || null };
+  });
 
 // Loads income and expenses for a period ("/month", "/three", "/thisyear", "/year" = all).
 export default function useTransactions(period) {

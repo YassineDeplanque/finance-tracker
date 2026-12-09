@@ -31,6 +31,8 @@ import {
 } from "../lib/format";
 import TransactionRow from "../components/TransactionRow";
 import BudgetProgress from "../components/BudgetProgress";
+import SubscriptionsCard from "../components/SubscriptionsCard";
+import { isSubscription } from "../lib/recurring";
 import { EmptyState, Kbd, PageHeader, SegmentedControl, Skeleton } from "../components/ui";
 
 const greeting = () => {
@@ -39,6 +41,9 @@ const greeting = () => {
   if (h < 18) return "Good afternoon";
   return "Good evening";
 };
+
+// "11,99 € paid this month" / "paid over 3 months" / "paid in total"
+const PAID_LABEL = { "/month": "this month", "/three": "over 3 months", "/thisyear": "this year", "/year": "in total" };
 
 const sum = (list) => list.reduce((s, t) => s + t.amount, 0);
 
@@ -52,15 +57,16 @@ function buildCashFlow(income, expenses, period) {
     const now = new Date();
     const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     for (let day = 1; day <= days; day++) {
-      buckets.set(toInputDate(new Date(now.getFullYear(), now.getMonth(), day)), { inc: 0, exp: 0 });
+      buckets.set(toInputDate(new Date(now.getFullYear(), now.getMonth(), day)), { inc: 0, exp: 0, sub: 0 });
     }
   }
 
   const add = (list, field) =>
     list.forEach((t) => {
       const k = keyOf(t.date);
-      if (!buckets.has(k)) buckets.set(k, { inc: 0, exp: 0 });
-      buckets.get(k)[field] += t.amount;
+      if (!buckets.has(k)) buckets.set(k, { inc: 0, exp: 0, sub: 0 });
+      // subscriptions get their own bar segment so none goes unnoticed
+      buckets.get(k)[field === "exp" && isSubscription(t) ? "sub" : field] += t.amount;
     });
   add(income, "inc");
   add(expenses, "exp");
@@ -75,6 +81,7 @@ function buildCashFlow(income, expenses, period) {
     labels,
     income: keys.map((k) => buckets.get(k).inc),
     expenses: keys.map((k) => buckets.get(k).exp),
+    subscriptions: keys.map((k) => buckets.get(k).sub),
   };
 }
 
@@ -159,6 +166,26 @@ function Dashboard() {
       .sort((a, b) => b[1] - a[1])
       .map(([name, amount], i) => ({ name, amount, ...categoryMeta(name, i) }));
   }, [expenses]);
+
+  // What each subscription cost over the period, by name (shown under "Subscriptions")
+  const subTx = useMemo(() => expenses.filter(isSubscription), [expenses]);
+  const hasSubs = subTx.length > 0;
+  const subsPaid = sum(subTx);
+  const subsByName = useMemo(() => {
+    const map = {};
+    // only those filed under "Subscriptions", so the lines add up to that category
+    subTx.filter((t) => t.label === "Subscriptions").forEach((t) => {
+      const name = t.name || t.note || "Unnamed";
+      map[name] = (map[name] || 0) + t.amount;
+    });
+    return Object.entries(map).sort((a, b) => b[1] - a[1]);
+  }, [subTx]);
+  // Top 5 categories, plus the subscriptions one if it is smaller
+  const legend = useMemo(() => {
+    const top = categories.slice(0, 5);
+    const subs = categories.find((c) => c.name === "Subscriptions");
+    return subs && !top.includes(subs) ? [...top, subs] : top;
+  }, [categories]);
 
   const recent = useMemo(
     () => [...income, ...expenses].sort((a, b) => new Date(b.date) - new Date(a.date) || b.id - a.id).slice(0, 6),
@@ -271,6 +298,11 @@ function Dashboard() {
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full bg-rose-400" /> Expenses
                   </span>
+                  {hasSubs && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-purple-500" /> Subscriptions
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="mt-5 h-72">
@@ -281,8 +313,11 @@ function Dashboard() {
                     data={{
                       labels: flow.labels,
                       datasets: [
-                        { label: "Income", data: flow.income, backgroundColor: "#10b981", borderRadius: 4, maxBarThickness: 18 },
-                        { label: "Expenses", data: flow.expenses, backgroundColor: "#fb7185", borderRadius: 4, maxBarThickness: 18 },
+                        { label: "Income", data: flow.income, backgroundColor: "#10b981", borderRadius: 4, maxBarThickness: 18, stack: "in" },
+                        { label: "Expenses", data: flow.expenses, backgroundColor: "#fb7185", borderRadius: 4, maxBarThickness: 18, stack: "out" },
+                        ...(hasSubs
+                          ? [{ label: "Subscriptions", data: flow.subscriptions, backgroundColor: "#a855f7", borderRadius: 4, maxBarThickness: 18, stack: "out" }]
+                          : []),
                       ],
                     }}
                     options={{
@@ -293,16 +328,19 @@ function Dashboard() {
                         legend: { display: false },
                         tooltip: {
                           ...tooltip,
+                          filter: (c) => c.raw > 0,
                           callbacks: { label: (c) => ` ${c.dataset.label}: ${formatCurrency(c.raw)}` },
                         },
                       },
                       scales: {
                         x: {
+                          stacked: true,
                           grid: { display: false },
                           border: { display: false },
                           ticks: { color: "#9aa0ad", font: { size: 11 }, maxRotation: 0, autoSkipPadding: 8 },
                         },
                         y: {
+                          stacked: true,
                           beginAtZero: true,
                           border: { display: false },
                           grid: { color: "#eef0f3" },
@@ -352,14 +390,26 @@ function Dashboard() {
                     </div>
                   </div>
                   <ul className="mt-6 space-y-3">
-                    {categories.slice(0, 5).map((c) => (
-                      <li key={c.name} className="flex items-center gap-3 text-sm">
-                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
-                        <span className="flex-1 truncate text-ink-soft">{c.name}</span>
-                        <span className="text-ink-muted tabular-nums">
-                          {Math.round((c.amount / totalExpenses) * 100)}%
-                        </span>
-                        <span className="w-24 text-right font-medium tabular-nums">{formatCurrency(c.amount)}</span>
+                    {legend.map((c) => (
+                      <li key={c.name} className="text-sm">
+                        <div className="flex items-center gap-3">
+                          <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
+                          <span className="flex-1 truncate text-ink-soft">{c.name}</span>
+                          <span className="text-ink-muted tabular-nums">
+                            {Math.round((c.amount / totalExpenses) * 100)}%
+                          </span>
+                          <span className="w-24 text-right font-medium tabular-nums">{formatCurrency(c.amount)}</span>
+                        </div>
+                        {c.name === "Subscriptions" && subsByName.length > 0 && (
+                          <ul className="ml-[5px] mt-2 space-y-1.5 border-l border-line pl-4">
+                            {subsByName.map(([name, amount]) => (
+                              <li key={name} className="flex items-center gap-3 text-[13px]">
+                                <span className="flex-1 truncate text-ink-muted">{name}</span>
+                                <span className="w-24 text-right tabular-nums text-ink-soft">{formatCurrency(amount)}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -367,6 +417,8 @@ function Dashboard() {
               )}
             </section>
           </div>
+
+          <SubscriptionsCard paid={subsPaid} periodLabel={PAID_LABEL[period]} />
 
           <div className="mt-6 grid gap-6 xl:grid-cols-5">
             {/* RECENT */}

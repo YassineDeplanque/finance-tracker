@@ -5,11 +5,13 @@ import { notifyTransactionsChanged } from "./useTransactions";
 export const resourceOf = (type) => (type === "income" ? "income" : "expenses");
 
 // API body for a transaction ({ type, amount, label, date, note }).
-export const bodyFor = ({ type, amount, label, date, note }) => ({
+// A recurring payment's name ("Netflix") is kept at the start of the note, so it
+// survives an edit, a copy or the recurring payment being deleted.
+export const bodyFor = ({ type, amount, label, date, note, name }) => ({
   amount,
   [type === "income" ? "source" : "category"]: label,
   date: toInputDate(date),
-  note: note || null,
+  note: [name, note].filter(Boolean).join(" · ").slice(0, 255) || null,
 });
 
 export const saveTransaction = (tx, id = null) =>

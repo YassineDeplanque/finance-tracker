@@ -173,3 +173,27 @@ export async function runRecurring() {
   if (res.data.created > 0) notifyTransactionsChanged();
   return res.data.created || 0;
 }
+
+// ---------- subscriptions in charts ----------
+
+// A transaction that is a subscription: added by one, or filed under "Subscriptions".
+export const isSubscription = (tx) =>
+  tx.type !== "income" && (tx.recurringKind === "subscription" || tx.label === "Subscriptions");
+
+// Distinct colours so every subscription can be told apart in a chart.
+export const SUBSCRIPTION_COLORS = [
+  "#a855f7", "#ec4899", "#6366f1", "#14b8a6", "#f97316",
+  "#0ea5e9", "#eab308", "#ef4444", "#22c55e", "#8b5cf6",
+];
+export const subscriptionColor = (i) => SUBSCRIPTION_COLORS[i % SUBSCRIPTION_COLORS.length];
+
+// Days from today to a "YYYY-MM-DD" day (0 = today).
+export const daysUntil = (day) =>
+  Math.round((dayToDate(day) - dayToDate(todayDay())) / 86400000);
+
+export const dueLabel = (day) => {
+  const n = daysUntil(day);
+  if (n <= 0) return "Today";
+  if (n === 1) return "Tomorrow";
+  return `In ${n} days`;
+};

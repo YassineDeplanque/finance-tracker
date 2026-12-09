@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowDownLeft, ArrowUpRight, Copy, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, Copy, Repeat, Trash2 } from "lucide-react";
 import { apiErrorMessage } from "../api/axios";
 import { useToast } from "../context/ToastContext";
 import { formatDate, toInputDate } from "../lib/format";
@@ -29,6 +29,7 @@ const formFrom = (tx, keepDate) => ({
   type: tx.type,
   amount: amountText(tx.amount),
   label: tx.label,
+  name: tx.name || "",
   note: tx.note || "",
   date: keepDate ? toInputDate(tx.date) : toInputDate(),
 });
@@ -43,7 +44,7 @@ function TransactionModal({ open, onClose, transaction = null, template = null, 
   const toast = useToast();
   const navigate = useNavigate();
   const editing = !!transaction;
-  const [form, setForm] = useState(() => ({ type: defaultType, amount: "", label: "", note: "", date: toInputDate(), repeat: "" }));
+  const [form, setForm] = useState(() => ({ type: defaultType, amount: "", label: "", name: "", note: "", date: toInputDate(), repeat: "" }));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
@@ -53,7 +54,7 @@ function TransactionModal({ open, onClose, transaction = null, template = null, 
     setSaving(false);
     if (transaction) setForm(formFrom(transaction, true));
     else if (template) setForm(formFrom(template, false));
-    else setForm({ type: defaultType || "expense", amount: "", label: "", note: "", date: toInputDate(), repeat: "" });
+    else setForm({ type: defaultType || "expense", amount: "", label: "", name: "", note: "", date: toInputDate(), repeat: "" });
   }, [open, transaction, template, defaultType]);
 
   const isIncome = form.type === "income";
@@ -66,6 +67,7 @@ function TransactionModal({ open, onClose, transaction = null, template = null, 
     if (!amount || amount <= 0) found.amount = "Enter an amount greater than 0.";
     if (!form.label.trim()) found.label = isIncome ? "Where does this money come from?" : "Pick a category.";
     if (!form.date) found.date = "Pick a date.";
+    if (form.repeat && !editing && !form.name.trim()) found.name = "Name it so you can spot it, e.g. Netflix.";
     setErrors(found);
     if (Object.keys(found).length) return;
 
@@ -73,7 +75,7 @@ function TransactionModal({ open, onClose, transaction = null, template = null, 
     if (form.repeat && !editing) return saveAsRecurring(amount);
     try {
       await saveTransaction(
-        { type: form.type, amount, label: form.label.trim(), date: form.date, note: form.note.trim() },
+        { type: form.type, amount, label: form.label.trim(), date: form.date, note: form.note.trim(), name: form.name },
         editing ? transaction.id : null
       );
       toast.success(editing ? "Transaction updated" : isIncome ? "Income added" : "Expense added");
@@ -94,13 +96,12 @@ function TransactionModal({ open, onClose, transaction = null, template = null, 
     try {
       const { recurring } = await saveRecurring({
         kind,
-        // the note names it ("Netflix", "Rent"); otherwise the category does
-        name: (isIncome ? label : note || label).slice(0, 100),
+        name: form.name.trim().slice(0, 100),
         label,
         amount,
         frequency: form.repeat,
         start_date: form.date,
-        note: isIncome ? note : "",
+        note: note === form.name.trim() ? "" : note, // don't repeat the name
         backfill: true,
       });
       toast.success(`${recurring.name} repeats ${EVERY[form.repeat]} · next on ${formatDate(dayToDate(recurring.next_date))}`, {
@@ -157,6 +158,25 @@ function TransactionModal({ open, onClose, transaction = null, template = null, 
       }
     >
       <form id="transaction-form" onSubmit={handleSubmit} className="space-y-5" noValidate>
+        {editing && transaction.recurring_id && transaction.name && (
+          <div className="flex items-center gap-3 rounded-xl bg-brand-50 px-3.5 py-3 text-[13px] text-brand-800">
+            <Repeat className="h-4 w-4 shrink-0" />
+            <p className="flex-1">
+              <span className="font-semibold">{transaction.name}</span> · added automatically. Changes here only
+              affect this payment.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                navigate("/recurring");
+              }}
+              className="inline-flex shrink-0 items-center gap-1 font-medium hover:underline"
+            >
+              Manage <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
         {!editing && (
           <SegmentedControl
             value={form.type}
@@ -253,9 +273,29 @@ function TransactionModal({ open, onClose, transaction = null, template = null, 
           >
             <SegmentedControl
               value={form.repeat}
-              onChange={(repeat) => setForm((f) => ({ ...f, repeat }))}
+              onChange={(repeat) =>
+                setForm((f) => ({
+                  ...f,
+                  repeat,
+                  // start from the note ("Netflix") or the income source
+                  name: f.name || (repeat ? (isIncome ? f.label : f.note).trim() : ""),
+                }))
+              }
               options={REPEAT_OPTIONS}
               size="sm"
+            />
+          </Field>
+        )}
+
+        {!editing && form.repeat && (
+          <Field label="Name" htmlFor="tx-name" error={errors.name} hint="Shown on every payment and in your charts.">
+            <input
+              id="tx-name"
+              value={form.name}
+              maxLength={100}
+              onChange={set("name")}
+              placeholder={isIncome ? "e.g. Salary" : "e.g. Netflix, Rent"}
+              className={`input ${errors.name ? "input-error" : ""}`}
             />
           </Field>
         )}
