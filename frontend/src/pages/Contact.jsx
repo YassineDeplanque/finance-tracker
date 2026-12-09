@@ -1,90 +1,127 @@
-import { useState, useRef } from "react";
-import emailjs from '@emailjs/browser';
-//npm install --save @emailjs/browser
+import { useRef, useState } from "react";
+import emailjs from "@emailjs/browser";
+import { Bug, CheckCircle2, Lightbulb, MessageCircle, Send } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
+import { PageHeader, Spinner } from "../components/ui";
 
 const serviceId = process.env.REACT_APP_EMAILJS_SERVICE_ID;
 const templateId = process.env.REACT_APP_EMAILJS_TEMPLATE_ID;
 const publicKey = process.env.REACT_APP_EMAILJS_PUBLIC_KEY;
 
+const TOPICS = [
+  { value: "Bug", label: "Report a bug", icon: Bug },
+  { value: "Idea", label: "Suggest an idea", icon: Lightbulb },
+  { value: "Other", label: "Something else", icon: MessageCircle },
+];
+
 function Contact() {
-
   const form = useRef();
+  const { user } = useAuth();
+  const toast = useToast();
 
-  const [showPopup, setShowPopup] = useState(false);
-  const [message, setMessage] = useState('');
+  const [topic, setTopic] = useState("Bug");
+  const [message, setMessage] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
 
-  const sendEmail = (e) => {
+  const sendEmail = async (e) => {
     e.preventDefault();
+    if (!message.trim()) return;
 
-    emailjs
-      .sendForm(serviceId, templateId, form.current, {
-        publicKey: publicKey,
-      })
-      .then(
-        () => {
-          console.log('SUCCESS!');
-          setShowPopup(true);
-          setMessage('');
-        },
-        (error) => {
-          console.log('FAILED...', error.text);
-        },
-      );
+    if (!serviceId || !templateId || !publicKey) {
+      toast.error("Feedback isn't configured yet (missing EmailJS keys).");
+      return;
+    }
+
+    setSending(true);
+    try {
+      await emailjs.sendForm(serviceId, templateId, form.current, { publicKey });
+      setSent(true);
+      setMessage("");
+    } catch (err) {
+      console.error("EmailJS error", err);
+      toast.error("Your message couldn't be sent. Please try again.");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-slate-100 antialiased flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl">
-        <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl p-10">
-          <header className="mb-8 text-center">
-            <h1 className="text-3xl font-semibold tracking-tight">
-              Got an idea or found a bug ?
-            </h1>
-            <p className="text-slate-300 text-sm mt-2">
-              I’d love to hear from you ! Share your feedback, feature requests, or just say hi.
+    <>
+      <PageHeader title="Feedback" subtitle="Found a bug or have an idea? I read every message." />
+
+      <div className="card max-w-2xl p-6 sm:p-8">
+        {sent ? (
+          <div className="flex flex-col items-center py-8 text-center animate-slide-up">
+            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
+              <CheckCircle2 className="h-7 w-7" />
+            </span>
+            <h2 className="mt-5 text-lg font-semibold">Thanks for your message!</h2>
+            <p className="mt-1 max-w-sm text-sm text-ink-muted">
+              Your feedback helps make BlueTrack better. I'll get back to you if needed.
             </p>
-          </header>
-
-          <form ref={form} onSubmit={sendEmail} className="flex flex-col gap-4">
-            <textarea
-              name="message"
-              placeholder="Your message..."
-              rows="5"
-              required
-              className="w-full rounded-xl bg-white/10 border border-white/20 px-4 py-3 text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-              value={message} 
-              onChange={(e)=>setMessage(e.target.value)}
-            ></textarea>
-            <button
-              type="submit"
-              className="w-full rounded-xl bg-indigo-500 px-6 py-3 font-medium text-white shadow-lg shadow-indigo-500/30 hover:bg-indigo-400 active:bg-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-400 transition"
-            >
-              Send Message
+            <button className="btn-secondary mt-6" onClick={() => setSent(false)}>
+              Send another message
             </button>
+          </div>
+        ) : (
+          <form ref={form} onSubmit={sendEmail} className="space-y-6">
+            <input type="hidden" name="topic" value={topic} />
+            <input type="hidden" name="user_email" value={user?.email || ""} />
+
+            <div>
+              <p className="label">What is it about?</p>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {TOPICS.map(({ value, label, icon: Icon }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setTopic(value)}
+                    className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-sm font-medium transition-colors ${
+                      topic === value
+                        ? "border-brand-500 bg-brand-50 text-brand-700"
+                        : "border-line text-ink-soft hover:bg-canvas"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="message" className="label">
+                Message
+              </label>
+              <textarea
+                id="message"
+                name="message"
+                rows="6"
+                required
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder={
+                  topic === "Bug"
+                    ? "What happened, and what did you expect instead?"
+                    : "Tell me what you have in mind…"
+                }
+                className="input h-auto resize-none py-3"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-[13px] text-ink-muted">Sent from {user?.email || "your account"}</p>
+              <button type="submit" className="btn-primary" disabled={sending || !message.trim()}>
+                {sending ? <Spinner /> : <Send className="h-4 w-4" />}
+                Send message
+              </button>
+            </div>
           </form>
-        </div>
-        <p className="text-center text-xs text-slate-400 mt-6">© 2025 Yassine Deplanque</p>
+        )}
       </div>
-      {showPopup && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                    <div className="bg-gray-900 text-white p-6 rounded-lg shadow-lg max-w-sm w-full">
-                        <h2 className="text-xl font-bold mb-4">Notification</h2>
-                        <p>Email sent !</p>
-
-                        <div className="mt-4 flex gap-4 justify-center">
-                            <button
-                                onClick={() => setShowPopup(false)}
-                                className="px-4 py-2 bg-indigo-500 rounded hover:bg-indigo-600"
-                            >
-                                Close
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-            )}
-    </div>
-    
+    </>
   );
 }
 

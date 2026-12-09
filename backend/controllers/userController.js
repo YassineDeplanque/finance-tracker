@@ -15,6 +15,15 @@ export const insertUser = async (req, res) => {
     }
 
     try {
+        const [existing] = await pool.execute("SELECT id FROM user WHERE email = ?", [email]);
+
+        if (existing.length > 0) {
+            return res.status(409).json({
+                success: false,
+                message: "An account already exists with this email."
+            });
+        }
+
         const hash = await argon2.hash(password, { type: argon2.argon2id });
 
         const query = `

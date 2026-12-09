@@ -1,20 +1,30 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from "react-router-dom";
+import { ArrowLeft, Compass } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { Logo } from "../components/ui";
 
 function NotFound() {
+  const { user } = useAuth();
+
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-slate-100 p-6">
-      <h1 className="text-9xl font-bold text-slate-700">404</h1>
-      <h2 className="text-3xl font-semibold mt-4">Page Not Found</h2>
-      <p className="text-slate-400 mt-2 text-center max-w-md">
-        Oops! The page you are looking for does not exist.
-      </p>
-      <Link
-        to="/"
-        className="mt-6 px-6 py-3 bg-blue-600 text-white rounded-2xl hover:bg-blue-700 transition transform hover:-translate-y-1 hover:shadow-lg"
-      >
-        Back to Home
+    <div className="flex min-h-screen flex-col bg-canvas px-6 py-6">
+      <Link to="/" className="self-start" aria-label="BlueTrack home">
+        <Logo />
       </Link>
+      <div className="flex flex-1 flex-col items-center justify-center text-center">
+        <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white text-brand-600 shadow-card">
+          <Compass className="h-7 w-7" />
+        </span>
+        <p className="mt-6 text-sm font-semibold text-brand-600">Error 404</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight">This page doesn't exist</h1>
+        <p className="mt-3 max-w-sm text-ink-muted">
+          The link may be broken, or the page may have been moved.
+        </p>
+        <Link to={user ? "/dashboard" : "/"} className="btn-primary mt-8 h-11 px-5">
+          <ArrowLeft className="h-4 w-4" />
+          {user ? "Back to dashboard" : "Back to home"}
+        </Link>
+      </div>
     </div>
   );
 }

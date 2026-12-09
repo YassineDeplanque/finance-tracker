@@ -1,183 +1,151 @@
-import { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
-import api from '../api/axios';
-import NavbarDisconnected from '../components/NavbarDisconnected';
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { AlertCircle } from "lucide-react";
+import api, { apiErrorMessage } from "../api/axios";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
+import AuthLayout from "../components/AuthLayout";
+import { Field, PasswordInput, Spinner } from "../components/ui";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD = 8;
+
+function validate({ name, lastname, email, password }) {
+  const errors = {};
+  if (!name.trim()) errors.name = "Enter your first name.";
+  if (!lastname.trim()) errors.lastname = "Enter your last name.";
+  if (!EMAIL_RE.test(email.trim())) errors.email = "Enter a valid email address.";
+  if (password.length < MIN_PASSWORD) errors.password = `Use at least ${MIN_PASSWORD} characters.`;
+  return errors;
+}
 
 function SignUp() {
+  const navigate = useNavigate();
+  const { login } = useAuth();
+  const toast = useToast();
 
-    const navigate = useNavigate();
+  const [form, setForm] = useState({ name: "", lastname: "", email: "", password: "" });
+  const [errors, setErrors] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+  const [serverError, setServerError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-    const [name, setName] = useState("");
-    const [lastname, setLastname] = useState("");
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
+  const update = (key) => (e) => {
+    const next = { ...form, [key]: e.target.value };
+    setForm(next);
+    if (submitted) setErrors(validate(next));
+  };
 
-    const [error, setError] = useState("");
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setSubmitted(true);
+    const found = validate(form);
+    setErrors(found);
+    if (Object.keys(found).length) return;
 
-    const [inputType, setInputType] = useState("password");
-    const [eye, setEye] = useState(
-        "M1.5 12s3.75-6.75 10.5-6.75S22.5 12 22.5 12 18.75 18.75 12 18.75 1.5 12 1.5 12zM12 9a3 3 0 100 6 3 3 0 000-6z"
-    );
-
-    const [showPopup, setShowPopup] = useState(false);
-
-    const handleInsert = (event) => {
-        event.preventDefault();
-
-        const newLogin = {
-            name,
-            lastname,
-            email,
-            password
-        };
-
-        api.post("/user", newLogin)
-            .then(() => {
-                setShowPopup(true);
-                setName("");
-                setLastname("");
-                setEmail("");
-                setPassword("");
-            })
-            .catch((err) => {
-                setError(err.message);
-            });
+    setLoading(true);
+    setServerError("");
+    const payload = {
+      name: form.name.trim(),
+      lastname: form.lastname.trim(),
+      email: form.email.trim(),
+      password: form.password,
     };
 
-    const handlePassword = () => {
-        if (inputType === "password") {
-            setInputType("text");
-            setEye("M3.98 6.52a.75.75 0 0 1 1.06 0l12.44 12.44a.75.75 0 1 1-1.06 1.06l-1.93-1.93A10.93 10.93 0 0 1 12 18.75C5.25 18.75 1.5 12 1.5 12s1.54-2.78 4.28-4.73l-1.8-1.8a.75.75 0 0 1 0-1.06zM12 5.25c6.75 0 10.5 6.75 10.5 6.75s-1.25 2.25-3.53 4.03l-2.04-2.04a4.5 4.5 0 0 0-5.92-5.92L8.94 5.97A10.94 10.94 0 0 1 12 5.25zm0 6a3 3 0 0 1 2.91 2.33l-3.74-3.74A3 3 0 0 1 12 11.25z");
-        } else {
-            setInputType("password");
-            setEye("M1.5 12s3.75-6.75 10.5-6.75S22.5 12 22.5 12 18.75 18.75 12 18.75 1.5 12 1.5 12zM12 9a3 3 0 100 6 3 3 0 000-6z");
-        }
-    };
+    try {
+      await api.post("/user", payload);
+      // Sign the new user in right away instead of sending them to the sign-in page.
+      const res = await api.post("/user/login", { email: payload.email, password: payload.password });
+      login(res.data.token, res.data.user || { email: payload.email });
+      toast.success(`Welcome to BlueTrack, ${payload.name}!`);
+      navigate("/dashboard", { replace: true });
+    } catch (err) {
+      if (err.response?.status === 409) {
+        setErrors({ email: "An account already exists with this email." });
+      } else {
+        setServerError(apiErrorMessage(err));
+      }
+      setLoading(false);
+    }
+  };
 
-    return (
-        <div className="bg-white border-gray-200 dark:bg-gray-900">
-            <NavbarDisconnected />
+  return (
+    <AuthLayout
+      title="Create your account"
+      subtitle="Start tracking your income and expenses in under a minute."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link to="/signin" className="font-medium text-brand-600 hover:text-brand-700">
+            Sign in
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+        {serverError && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            {serverError}
+          </div>
+        )}
 
-            <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-slate-100 flex items-center justify-center p-4">
-                <div className="w-full max-w-md">
-
-                    <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl p-8">
-
-                        <header className="text-center mb-8">
-                            <h1 className="text-2xl font-semibold">Sign up</h1>
-                        </header>
-
-                        <form onSubmit={handleInsert} className="space-y-5">
-
-                            <input
-                                type="text"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                placeholder="Name"
-                                className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10"
-                            />
-
-                            <input
-                                type="text"
-                                value={lastname}
-                                onChange={(e) => setLastname(e.target.value)}
-                                placeholder="Last name"
-                                className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10"
-                            />
-
-                            <input
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="Email"
-                                className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10"
-                            />
-
-                            <div className="relative">
-
-                                <input
-                                    type={inputType}
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    placeholder="Password"
-                                    className="w-full px-4 py-3 pr-12 rounded-xl bg-white/5 border border-white/10"
-                                />
-
-                                <button
-                                    type="button"
-                                    onClick={handlePassword}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 h-8 w-8 rounded-lg hover:bg-white/10 flex items-center justify-center"
-                                >
-                                    <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        viewBox="0 0 24 24"
-                                        fill="currentColor"
-                                        className="h-5 w-5 text-slate-200"
-                                    >
-                                        <path d={eye} />
-                                    </svg>
-                                </button>
-
-                            </div>
-
-                            <button
-                                type="submit"
-                                className="w-full bg-indigo-500 py-3 rounded-xl font-medium"
-                            >
-                                Sign up
-                            </button>
-
-                            {error && (
-                                <p className="text-red-400 text-sm">{error}</p>
-                            )}
-
-                        </form>
-
-                        <p className="mt-6 text-center text-sm text-slate-400">
-                            Already have an account?{" "}
-                            <NavLink to="/signin" className="text-indigo-300">
-                                Sign in
-                            </NavLink>
-                        </p>
-
-                    </div>
-                </div>
-            </div>
-
-            {/* POPUP */}
-            {showPopup && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                    <div className="bg-gray-900 text-white p-6 rounded-xl shadow-2xl max-w-sm w-full border border-white/10">
-
-                        <h2 className="text-xl font-semibold mb-2">
-                            Account created 🎉
-                        </h2>
-
-                        <p className="text-slate-300 mb-6">
-                            Your account has been successfully created.
-                        </p>
-
-                        <div className="flex gap-3 justify-end">
-                            <button
-                                onClick={() => setShowPopup(false)}
-                                className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 transition"
-                            >
-                                Close
-                            </button>
-
-                            <button
-                                onClick={() => navigate('/signin')}
-                                className="px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-400 transition"
-                            >
-                                Sign In
-                            </button>
-                        </div>
-
-                    </div>
-                </div>
-            )}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="First name" htmlFor="name" error={errors.name}>
+            <input
+              id="name"
+              autoComplete="given-name"
+              autoFocus
+              value={form.name}
+              onChange={update("name")}
+              className={`input ${errors.name ? "input-error" : ""}`}
+            />
+          </Field>
+          <Field label="Last name" htmlFor="lastname" error={errors.lastname}>
+            <input
+              id="lastname"
+              autoComplete="family-name"
+              value={form.lastname}
+              onChange={update("lastname")}
+              className={`input ${errors.lastname ? "input-error" : ""}`}
+            />
+          </Field>
         </div>
-    );
+
+        <Field label="Email" htmlFor="email" error={errors.email}>
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            value={form.email}
+            onChange={update("email")}
+            placeholder="you@example.com"
+            className={`input ${errors.email ? "input-error" : ""}`}
+          />
+        </Field>
+
+        <Field
+          label="Password"
+          htmlFor="password"
+          error={errors.password}
+          hint={`At least ${MIN_PASSWORD} characters.`}
+        >
+          <PasswordInput
+            id="password"
+            autoComplete="new-password"
+            value={form.password}
+            onChange={update("password")}
+            invalid={!!errors.password}
+          />
+        </Field>
+
+        <button type="submit" className="btn-primary h-11 w-full" disabled={loading}>
+          {loading && <Spinner />}
+          {loading ? "Creating your account…" : "Create account"}
+        </button>
+      </form>
+    </AuthLayout>
+  );
 }
 
 export default SignUp;

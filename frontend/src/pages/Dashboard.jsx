@@ -1,234 +1,335 @@
-import { useState, useEffect } from "react";
-import api from "../api/axios"; // ⚠️ adapte le chemin si besoin
-import { Bar, Doughnut, Line } from "react-chartjs-2";
-import { Chart as ChartJS } from "chart.js/auto";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Bar, Doughnut } from "react-chartjs-2";
+import "chart.js/auto";
+import {
+  ArrowDownLeft,
+  ArrowRight,
+  ArrowUpRight,
+  PiggyBank,
+  Plus,
+  Receipt,
+  BarChart3,
+  RefreshCw,
+} from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import useTransactions from "../lib/useTransactions";
+import { categoryMeta } from "../lib/categories";
+import { PERIODS, formatCompactCurrency, formatCurrency, toInputDate } from "../lib/format";
+import TransactionModal from "../components/TransactionModal";
+import TransactionRow from "../components/TransactionRow";
+import { EmptyState, PageHeader, SegmentedControl, Skeleton } from "../components/ui";
+
+const greeting = () => {
+  const h = new Date().getHours();
+  if (h < 12) return "Good morning";
+  if (h < 18) return "Good afternoon";
+  return "Good evening";
+};
+
+// Buckets: one per day for "this month", one per month otherwise.
+function buildCashFlow(income, expenses, period) {
+  const byDay = period === "/month";
+  const keyOf = (d) => (byDay ? toInputDate(d) : toInputDate(d).slice(0, 7));
+  const buckets = new Map();
+
+  if (byDay) {
+    const now = new Date();
+    const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    for (let day = 1; day <= days; day++) {
+      buckets.set(toInputDate(new Date(now.getFullYear(), now.getMonth(), day)), { inc: 0, exp: 0 });
+    }
+  }
+
+  const add = (list, field) =>
+    list.forEach((t) => {
+      const k = keyOf(t.date);
+      if (!buckets.has(k)) buckets.set(k, { inc: 0, exp: 0 });
+      buckets.get(k)[field] += t.amount;
+    });
+  add(income, "inc");
+  add(expenses, "exp");
+
+  const keys = [...buckets.keys()].sort();
+  const labels = keys.map((k) =>
+    byDay
+      ? String(Number(k.slice(8)))
+      : new Date(`${k}-01T00:00:00`).toLocaleDateString("en-GB", { month: "short", year: "2-digit" })
+  );
+  return {
+    labels,
+    income: keys.map((k) => buckets.get(k).inc),
+    expenses: keys.map((k) => buckets.get(k).exp),
+  };
+}
+
+function StatCard({ label, value, icon: Icon, tone, loading, sub, className = "" }) {
+  return (
+    <div className={`card p-4 sm:p-5 ${className}`}>
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-medium text-ink-muted">{label}</p>
+        <span className={`grid h-9 w-9 place-items-center rounded-xl ${tone}`}>
+          <Icon className="h-[18px] w-[18px]" />
+        </span>
+      </div>
+      {loading ? (
+        <Skeleton className="mt-3 h-8 w-32" />
+      ) : (
+        <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums sm:text-[26px]">{value}</p>
+      )}
+      {sub && !loading && <p className="mt-1 text-[13px] text-ink-muted">{sub}</p>}
+    </div>
+  );
+}
+
+const tooltip = {
+  backgroundColor: "#0b0d12",
+  padding: 10,
+  cornerRadius: 8,
+  titleFont: { family: "Inter Variable", weight: "600" },
+  bodyFont: { family: "Inter Variable" },
+  boxPadding: 4,
+};
 
 function Dashboard() {
+  const { user } = useAuth();
+  const [period, setPeriod] = useState("/month");
+  const [modal, setModal] = useState(null);
+  const { income, expenses, totalIncome, totalExpenses, loading, error, reload } = useTransactions(period);
 
-    const [income, setIncome] = useState([]);
-    const [expenses, setExpenses] = useState([]);
-    const [expensesDough, setExpensesDough] = useState([]);
-    const [error, setError] = useState('');
+  const balance = totalIncome - totalExpenses;
+  const savingsRate = totalIncome > 0 ? Math.round((balance / totalIncome) * 100) : null;
+  const periodLabel = PERIODS.find((p) => p.value === period)?.label.toLowerCase();
 
-    const [intervalIncome, setIntervalIncome] = useState('/year');
-    const [intervalExpenses, setIntervalExpenses] = useState('/month');
-    const [intervalBar, setIntervalBar] = useState('/month');
+  const flow = useMemo(() => buildCashFlow(income, expenses, period), [income, expenses, period]);
 
-    const [totalIncome, setTotalIncome] = useState(0);
-    const [totalExpenses, setTotalExpenses] = useState(0);
+  const categories = useMemo(() => {
+    const map = {};
+    expenses.forEach((e) => {
+      map[e.label || "Other"] = (map[e.label || "Other"] || 0) + e.amount;
+    });
+    return Object.entries(map)
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, amount], i) => ({ name, amount, ...categoryMeta(name, i) }));
+  }, [expenses]);
 
-    // ===== FETCH =====
-    const fetchIncome = () => {
-        api.get(`/transaction/income${intervalIncome}`)
-            .then(res => setIncome(res.data))
-            .catch(err => setError(err.message));
-    };
+  const recent = useMemo(
+    () => [...income, ...expenses].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 6),
+    [income, expenses]
+  );
 
-    const fetchExpenses = () => {
-        api.get(`/transaction/expenses${intervalIncome}`)
-            .then(res => setExpenses(res.data))
-            .catch(err => setError(err.message));
-    };
+  const isEmpty = !loading && income.length === 0 && expenses.length === 0;
 
-    const fetchExpensesDough = () => {
-        api.get(`/transaction/expenses${intervalExpenses}`)
-            .then(res => setExpensesDough(res.data))
-            .catch(err => setError(err.message));
-    };
+  return (
+    <>
+      <PageHeader
+        title={`${greeting()}${user?.name ? `, ${user.name}` : ""}`}
+        subtitle="Here's how your finances are looking."
+        actions={
+          <>
+            <SegmentedControl options={PERIODS} value={period} onChange={setPeriod} />
+            <button className="btn-primary" onClick={() => setModal({ type: "expense" })}>
+              <Plus className="h-4 w-4" />
+              <span className="hidden sm:inline">Add transaction</span>
+            </button>
+          </>
+        }
+      />
 
-    const fetchTotalIncome = () => {
-        api.get(`/transaction/income/sum${intervalBar}`)
-            .then(res => setTotalIncome(res.data.total ?? 0))
-            .catch(err => setError(err.message));
-    };
-
-    const fetchTotalExpenses = () => {
-        api.get(`/transaction/expenses/sum${intervalBar}`)
-            .then(res => setTotalExpenses(res.data.total ?? 0))
-            .catch(err => setError(err.message));
-    };
-
-    // ===== EFFECTS =====
-    useEffect(() => {
-        fetchIncome();
-        fetchExpenses();
-    }, [intervalIncome]);
-
-    useEffect(() => {
-        fetchExpensesDough();
-    }, [intervalExpenses]);
-
-    useEffect(() => {
-        fetchTotalIncome();
-        fetchTotalExpenses();
-    }, [intervalBar]);
-
-    // ===== DATA PROCESSING =====
-    const allDates = Array.from(
-        new Set([
-            ...income.map(i => i.date),
-            ...expenses.map(e => e.date),
-        ])
-    ).sort((a, b) => new Date(a) - new Date(b));
-
-    const incomeData = allDates.map(
-        date => income.find(i => i.date === date)?.amount || 0
-    );
-
-    const expensesData = allDates.map(
-        date => expenses.find(e => e.date === date)?.amount || 0
-    );
-
-    const labels = allDates.map(date =>
-        new Date(date).toLocaleDateString("fr-FR", {
-            day: "2-digit",
-            month: "2-digit"
-        })
-    );
-
-    const groupedExpenses = expensesDough.reduce((acc, ex) => {
-        const cat = ex.category || "Autres";
-        acc[cat] = (acc[cat] || 0) + ex.amount;
-        return acc;
-    }, {});
-
-    const doughLabels = Object.keys(groupedExpenses);
-    const doughData = Object.values(groupedExpenses);
-
-    return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-slate-100 p-6">
-            <div className="max-w-6xl mx-auto space-y-10">
-
-                <h1 className="text-3xl font-bold">Dashboard</h1>
-
-                {/* LINE */}
-                <div className="bg-slate-800/70 rounded-2xl p-6 border border-slate-700 h-[450px]">
-                    <select
-                        className="mb-4 p-2 bg-slate-900/70 rounded"
-                        value={intervalIncome}
-                        onChange={(e) => setIntervalIncome(e.target.value)}
-                    >
-                        <option value="/year">This year</option>
-                        <option value="/three">Last 3 months</option>
-                        <option value="/month">This month</option>
-                    </select>
-
-                    <Line
-                        data={{
-                            labels,
-                            datasets: [
-                                {
-                                    label: "Income",
-                                    data: incomeData,
-                                    borderColor: "#064FF0",
-                                    tension: 0.3,
-                                },
-                                {
-                                    label: "Expenses",
-                                    data: expensesData,
-                                    borderColor: "#F00606",
-                                    tension: 0.3,
-                                },
-                            ],
-                        }}
-                        options={{
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            plugins: {
-                                legend: { labels: { color: "white" } }
-                            },
-                            scales: {
-                                x: { ticks: { color: "white" } },
-                                y: {
-                                    ticks: { color: "white" },
-                                    beginAtZero: true
-                                },
-                            },
-                        }}
-                    />
-                </div>
-
-                {/* DOUGH + BAR */}
-                <div className="bg-slate-800/70 rounded-2xl p-6 border border-slate-700">
-                    <div className="flex flex-col md:flex-row gap-6">
-
-                        {/* DOUGHNUT */}
-                        <div className="flex-1 h-[320px]">
-                            <select
-                                className="mb-4 p-2 bg-slate-900/70 rounded"
-                                value={intervalExpenses}
-                                onChange={(e) => setIntervalExpenses(e.target.value)}
-                            >
-                                <option value="/year">This year</option>
-                                <option value="/three">Last 3 months</option>
-                                <option value="/month">This month</option>
-                            </select>
-
-                            <Doughnut
-                                data={{
-                                    labels: doughLabels,
-                                    datasets: [{
-                                        data: doughData,
-                                        backgroundColor: doughLabels.map(
-                                            (_, i) =>
-                                                `hsl(${(i * 360) / doughLabels.length}, 70%, 60%)`
-                                        ),
-                                    }],
-                                }}
-                                options={{
-                                    plugins: {
-                                        legend: { labels: { color: "white" } }
-                                    },
-                                }}
-                            />
-                        </div>
-
-                        {/* BAR */}
-                        <div className="flex-1 flex flex-col">
-                            <select
-                                className="mb-4 p-2 bg-slate-900/70 rounded"
-                                value={intervalBar}
-                                onChange={(e) => setIntervalBar(e.target.value)}
-                            >
-                                <option value="/year">This year</option>
-                                <option value="/three">Last 3 months</option>
-                                <option value="/month">This month</option>
-                            </select>
-
-                            <div className="relative w-full h-[280px] sm:h-[320px] md:h-[360px] lg:h-[420px]">
-                                <Bar
-                                    data={{
-                                        labels: ["Income", "Expenses"],
-                                        datasets: [{
-                                            label: "Total",
-                                            data: [totalIncome, totalExpenses],
-                                            backgroundColor: ["#ADD8E6", "#FF0000"],
-                                        }],
-                                    }}
-                                    options={{
-                                        responsive: true,
-                                        maintainAspectRatio: false,
-                                        plugins: {
-                                            legend: { display: false }
-                                        },
-                                        scales: {
-                                            x: { ticks: { color: "white" } },
-                                            y: {
-                                                ticks: { color: "white" },
-                                                beginAtZero: true
-                                            },
-                                        },
-                                    }}
-                                />
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-            </div>
+      {error && (
+        <div className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {error}
+          <button className="btn-secondary h-8" onClick={reload}>
+            <RefreshCw className="h-3.5 w-3.5" /> Retry
+          </button>
         </div>
-    );
+      )}
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <StatCard
+          label="Balance"
+          className="col-span-2 sm:col-span-1"
+          value={formatCurrency(balance)}
+          icon={PiggyBank}
+          tone="bg-brand-50 text-brand-600"
+          loading={loading}
+          sub={savingsRate !== null ? `${savingsRate}% of income saved` : `Over ${periodLabel}`}
+        />
+        <StatCard
+          label="Income"
+          value={formatCurrency(totalIncome)}
+          icon={ArrowDownLeft}
+          tone="bg-emerald-50 text-emerald-600"
+          loading={loading}
+          sub={`${income.length} transaction${income.length === 1 ? "" : "s"}`}
+        />
+        <StatCard
+          label="Expenses"
+          value={formatCurrency(totalExpenses)}
+          icon={ArrowUpRight}
+          tone="bg-rose-50 text-rose-600"
+          loading={loading}
+          sub={`${expenses.length} transaction${expenses.length === 1 ? "" : "s"}`}
+        />
+      </div>
+
+      {isEmpty ? (
+        <div className="card mt-6">
+          <EmptyState
+            icon={BarChart3}
+            title={`No transactions ${period === "/year" ? "yet" : `for ${periodLabel}`}`}
+            text="Add your first income or expense and your charts will appear here."
+            action={
+              <button className="btn-primary" onClick={() => setModal({ type: "expense" })}>
+                <Plus className="h-4 w-4" /> Add a transaction
+              </button>
+            }
+          />
+        </div>
+      ) : (
+        <>
+          <div className="mt-6 grid gap-6 xl:grid-cols-5">
+            {/* CASH FLOW */}
+            <section className="card p-5 sm:p-6 xl:col-span-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold tracking-tight">Cash flow</h2>
+                <div className="flex items-center gap-4 text-[13px] text-ink-muted">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Income
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-rose-400" /> Expenses
+                  </span>
+                </div>
+              </div>
+              <div className="mt-5 h-72">
+                {loading ? (
+                  <Skeleton className="h-full w-full" />
+                ) : (
+                  <Bar
+                    data={{
+                      labels: flow.labels,
+                      datasets: [
+                        { label: "Income", data: flow.income, backgroundColor: "#10b981", borderRadius: 4, maxBarThickness: 18 },
+                        { label: "Expenses", data: flow.expenses, backgroundColor: "#fb7185", borderRadius: 4, maxBarThickness: 18 },
+                      ],
+                    }}
+                    options={{
+                      responsive: true,
+                      maintainAspectRatio: false,
+                      interaction: { mode: "index", intersect: false },
+                      plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                          ...tooltip,
+                          callbacks: { label: (c) => ` ${c.dataset.label}: ${formatCurrency(c.raw)}` },
+                        },
+                      },
+                      scales: {
+                        x: {
+                          grid: { display: false },
+                          border: { display: false },
+                          ticks: { color: "#9aa0ad", font: { size: 11 }, maxRotation: 0, autoSkipPadding: 8 },
+                        },
+                        y: {
+                          beginAtZero: true,
+                          border: { display: false },
+                          grid: { color: "#eef0f3" },
+                          ticks: { color: "#9aa0ad", font: { size: 11 }, maxTicksLimit: 5, callback: (v) => formatCompactCurrency(v) },
+                        },
+                      },
+                    }}
+                  />
+                )}
+              </div>
+            </section>
+
+            {/* SPENDING BY CATEGORY */}
+            <section className="card p-5 sm:p-6 xl:col-span-2">
+              <h2 className="font-semibold tracking-tight">Spending by category</h2>
+              {loading ? (
+                <Skeleton className="mx-auto mt-6 h-40 w-40 rounded-full" />
+              ) : categories.length === 0 ? (
+                <EmptyState icon={Receipt} title="No expenses" text={`Nothing spent over ${periodLabel}.`} />
+              ) : (
+                <>
+                  <div className="relative mx-auto mt-5 h-44 w-44">
+                    <Doughnut
+                      data={{
+                        labels: categories.map((c) => c.name),
+                        datasets: [
+                          {
+                            data: categories.map((c) => c.amount),
+                            backgroundColor: categories.map((c) => c.color),
+                            borderWidth: 2,
+                            borderColor: "#fff",
+                            hoverOffset: 4,
+                          },
+                        ],
+                      }}
+                      options={{
+                        cutout: "72%",
+                        plugins: {
+                          legend: { display: false },
+                          tooltip: { ...tooltip, callbacks: { label: (c) => ` ${formatCurrency(c.raw)}` } },
+                        },
+                      }}
+                    />
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="text-xs text-ink-muted">Spent</span>
+                      <span className="text-lg font-semibold tabular-nums">{formatCompactCurrency(totalExpenses)}</span>
+                    </div>
+                  </div>
+                  <ul className="mt-6 space-y-3">
+                    {categories.slice(0, 5).map((c) => (
+                      <li key={c.name} className="flex items-center gap-3 text-sm">
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
+                        <span className="flex-1 truncate text-ink-soft">{c.name}</span>
+                        <span className="text-ink-muted tabular-nums">
+                          {Math.round((c.amount / totalExpenses) * 100)}%
+                        </span>
+                        <span className="w-24 text-right font-medium tabular-nums">{formatCurrency(c.amount)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </section>
+          </div>
+
+          {/* RECENT */}
+          <section className="card mt-6 overflow-hidden">
+            <div className="flex items-center justify-between px-5 pb-2 pt-5 sm:px-6">
+              <h2 className="font-semibold tracking-tight">Recent transactions</h2>
+              <Link to="/transactions" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700">
+                View all <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+            {loading ? (
+              <div className="space-y-3 p-5">
+                {[0, 1, 2].map((i) => (
+                  <Skeleton key={i} className="h-12 w-full" />
+                ))}
+              </div>
+            ) : (
+              <ul className="divide-y divide-line">
+                {recent.map((tx) => (
+                  <TransactionRow key={`${tx.type}-${tx.id}`} tx={tx} />
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+
+      <TransactionModal
+        open={!!modal}
+        defaultType={modal?.type}
+        onClose={() => setModal(null)}
+        onSaved={reload}
+      />
+    </>
+  );
 }
 
 export default Dashboard;

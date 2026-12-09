@@ -1,126 +1,117 @@
-import { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
-import logo from '../assets/logo.png';
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { LayoutDashboard, ArrowLeftRight, MessageSquare, LogOut } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { Logo } from "./ui";
 
-function Navbar() {
-  const [open, setOpen] = useState(false);
-  const navigate = useNavigate();
+export const NAV_ITEMS = [
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/transactions", label: "Transactions", icon: ArrowLeftRight },
+  { to: "/contact", label: "Feedback", icon: MessageSquare },
+];
 
-  const destroySession = (e) => {
-    e.preventDefault();
+const initials = (user) =>
+  ((user?.name?.[0] || "") + (user?.lastname?.[0] || "")).toUpperCase() ||
+  (user?.email?.[0] || "?").toUpperCase();
 
-    // 🔥 JWT logout = suppression du token local
-    localStorage.removeItem("token");
-
-    navigate("/");
-  };
-
+function Avatar({ user, className = "h-9 w-9 text-sm" }) {
   return (
-    <nav className="bg-gray-900 border-gray-700">
-      <div className="max-w-screen-xl flex flex-wrap items-center justify-between mx-auto p-4">
-
-        {/* Logo */}
-        <a href="/" className="flex items-center space-x-3 rtl:space-x-reverse">
-          <img src={logo} className="h-8" alt="Logo" />
-          <span className="self-center text-2xl font-semibold whitespace-nowrap text-white">
-            BlueTrack
-          </span>
-        </a>
-
-        {/* Burger menu */}
-        <button
-          type="button"
-          onClick={() => setOpen(!open)}
-          className="inline-flex items-center p-2 w-10 h-10 justify-center text-sm text-gray-400 rounded-lg md:hidden hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-600"
-        >
-          <span className="sr-only">Open main menu</span>
-          <svg
-            className="w-5 h-5"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 17 14"
-          >
-            <path
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M1 1h15M1 7h15M1 13h15"
-            />
-          </svg>
-        </button>
-
-        {/* Menu */}
-        <div className={`${open ? '' : 'hidden'} w-full md:block md:w-auto`} id="navbar-default">
-          <ul className="font-medium flex flex-col p-4 md:p-0 mt-4 border border-gray-700 rounded-lg bg-gray-800 md:flex-row md:space-x-8 md:mt-0 md:border-0 md:bg-gray-900">
-
-            <li>
-              <NavLink
-                to="/homeco"
-                className={({ isActive }) =>
-                  isActive
-                    ? 'block py-2 px-3 text-white bg-blue-700 rounded-sm md:bg-transparent md:text-blue-700 md:p-0'
-                    : 'block py-2 px-3 text-gray-100 hover:bg-gray-700 md:hover:bg-transparent md:hover:text-blue-700 md:p-0'
-                }
-              >
-                Home
-              </NavLink>
-            </li>
-
-            <li>
-              <NavLink
-                to="/transactions"
-                className={({ isActive }) =>
-                  isActive
-                    ? 'block py-2 px-3 text-white bg-blue-700 rounded-sm md:bg-transparent md:text-blue-700 md:p-0'
-                    : 'block py-2 px-3 text-gray-100 hover:bg-gray-700 md:hover:bg-transparent md:hover:text-blue-700 md:p-0'
-                }
-              >
-                Transactions
-              </NavLink>
-            </li>
-
-            <li>
-              <NavLink
-                to="/dashboard"
-                className={({ isActive }) =>
-                  isActive
-                    ? 'block py-2 px-3 text-white bg-blue-700 rounded-sm md:bg-transparent md:text-blue-700 md:p-0'
-                    : 'block py-2 px-3 text-gray-100 hover:bg-gray-700 md:hover:bg-transparent md:hover:text-blue-700 md:p-0'
-                }
-              >
-                Dashboard
-              </NavLink>
-            </li>
-
-            <li>
-              <NavLink
-                to="/contact"
-                className={({ isActive }) =>
-                  isActive
-                    ? 'block py-2 px-3 text-white bg-blue-700 rounded-sm md:bg-transparent md:text-blue-700 md:p-0'
-                    : 'block py-2 px-3 text-gray-100 hover:bg-gray-700 md:hover:bg-transparent md:hover:text-blue-700 md:p-0'
-                }
-              >
-                Contact
-              </NavLink>
-            </li>
-
-            <li>
-              <NavLink
-                to="/"
-                onClick={destroySession}
-                className="block py-2 px-3 text-gray-100 hover:bg-gray-700 md:hover:bg-transparent md:hover:text-red-500 md:p-0"
-              >
-                Disconnect
-              </NavLink>
-            </li>
-
-          </ul>
-        </div>
-      </div>
-    </nav>
+    <span
+      className={`grid shrink-0 place-items-center rounded-full bg-brand-100 font-semibold text-brand-700 ${className}`}
+    >
+      {initials(user)}
+    </span>
   );
 }
 
-export default Navbar;
+function useLogout() {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+  return () => {
+    logout();
+    navigate("/", { replace: true });
+  };
+}
+
+// Desktop sidebar
+export function Sidebar() {
+  const { user } = useAuth();
+  const handleLogout = useLogout();
+  const fullName = [user?.name, user?.lastname].filter(Boolean).join(" ");
+
+  return (
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-white md:flex">
+      <Link to="/dashboard" className="flex h-16 items-center px-6">
+        <Logo />
+      </Link>
+
+      <nav className="flex-1 space-y-1 px-3 pt-4">
+        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) =>
+              `flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${
+                isActive ? "bg-brand-50 text-brand-700" : "text-ink-soft hover:bg-canvas hover:text-ink"
+              }`
+            }
+          >
+            <Icon className="h-[18px] w-[18px]" />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="border-t border-line p-3">
+        <div className="flex items-center gap-3 rounded-xl px-2 py-2">
+          <Avatar user={user} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{fullName || "My account"}</p>
+            <p className="truncate text-xs text-ink-muted">{user?.email}</p>
+          </div>
+          <button onClick={handleLogout} className="btn-icon" aria-label="Sign out" title="Sign out">
+            <LogOut className="h-[18px] w-[18px]" />
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+// Mobile top bar + bottom tab bar
+export function MobileNav() {
+  const { user } = useAuth();
+  const handleLogout = useLogout();
+
+  return (
+    <>
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur md:hidden">
+        <Link to="/dashboard">
+          <Logo />
+        </Link>
+        <div className="flex items-center gap-1">
+          <Avatar user={user} className="h-8 w-8 text-xs" />
+          <button onClick={handleLogout} className="btn-icon" aria-label="Sign out">
+            <LogOut className="h-[18px] w-[18px]" />
+          </button>
+        </div>
+      </header>
+
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) =>
+              `flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium ${
+                isActive ? "text-brand-600" : "text-ink-muted"
+              }`
+            }
+          >
+            <Icon className="h-5 w-5" />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+    </>
+  );
+}

@@ -1,126 +1,204 @@
-import { NavLink } from 'react-router-dom';
-import NavbarDisconnected from '../components/NavbarDisconnected';
-import graphScreen from '../assets/graphScreen.PNG'
-import trackScreen from '../assets/trackScreen.PNG'
-import cadena from '../assets/cadena.png'
-import logo from '../assets/logo.png';
+import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  ArrowDownLeft,
+  ArrowUpRight,
+  BarChart3,
+  Layers,
+  ShieldCheck,
+  ShoppingCart,
+  UtensilsCrossed,
+  Wallet,
+} from "lucide-react";
+import NavbarDisconnected from "../components/NavbarDisconnected";
+import { useAuth } from "../context/AuthContext";
 
-function HomeDisconnected() {
+const FEATURES = [
+  {
+    icon: Layers,
+    title: "Every transaction in one place",
+    text: "Add income and expenses in seconds, sort them by category and edit them whenever you need.",
+  },
+  {
+    icon: BarChart3,
+    title: "Charts that actually tell you something",
+    text: "Compare what comes in and what goes out, and see which categories eat most of your budget.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Private by design",
+    text: "Passwords are hashed with Argon2. Your financial data is never shared or reused.",
+  },
+];
+
+const BARS = [
+  [62, 38],
+  [70, 52],
+  [58, 41],
+  [80, 47],
+  [66, 58],
+  [88, 44],
+];
+
+function ProductPreview() {
   return (
-    <div className="bg-white border-gray-200 dark:bg-gray-900">
-      <NavbarDisconnected />
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-slate-100 antialiased flex flex-col items-center justify-center p-4">
-        {/* Ajout du margin-top pour éloigner du header */}
-        <div className="w-full max-w-2xl flex-1 flex flex-col justify-center mt-20">
-          <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl p-10 text-center">
-            <header className="mb-8">
-              <div className="mx-auto h-14 w-14 rounded-2xl grid place-items-center">
-                {/* Money Icon */}
-                <img
-                  src={logo}
-                  className="h-17 w-17 text-slate-100"                
-                />
-              </div>
-              <h1 className="mt-4 text-3xl font-semibold tracking-tight">
-                Welcome to <span className="text-indigo-400">BlueTrack</span>
-              </h1>
-              <p className="text-slate-300 text-sm mt-2">
-                Track your incomes, expenses, and manage your budget smarter.
-              </p>
-            </header>
-
-
-            <div className="flex flex-col gap-4 items-center">
-              <NavLink
-                to="/signin"
-                className="w-full md:w-2/3 rounded-xl bg-indigo-500 px-6 py-3 font-medium text-white shadow-lg shadow-indigo-500/30 hover:bg-indigo-400 active:bg-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-400 transition"
-              >
-                Get Started
-              </NavLink>
-              <NavLink
-                to="/signup"
-                className="w-full md:w-2/3 rounded-xl bg-white/10 border border-white/20 px-6 py-3 font-medium text-slate-100 shadow hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-400 transition"
-              >
-                Create Account
-              </NavLink>
-            </div>
+    <div className="relative mx-auto w-full max-w-xl">
+      <div className="absolute -inset-6 -z-10 rounded-[40px] bg-gradient-to-tr from-brand-200/60 via-brand-100/40 to-transparent blur-2xl" />
+      <div className="card overflow-hidden p-5 shadow-pop sm:p-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs font-medium text-ink-muted">Balance · this month</p>
+            <p className="mt-1 text-3xl font-semibold tracking-tight">1 284,50 €</p>
           </div>
+          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+            +12% vs last month
+          </span>
         </div>
 
-        <section className="w-full max-w-6xl mt-24 space-y-24">
-          <h2 className="text-3xl md:text-4xl font-semibold text-center mb-10">
-            Powerful <span className="text-indigo-400">Features</span>
-          </h2>
+        <div className="mt-6 flex h-32 items-end gap-3">
+          {BARS.map(([inc, exp], i) => (
+            <div key={i} className="flex h-full flex-1 items-end gap-1">
+              <div className="flex-1 rounded-md bg-brand-500" style={{ height: `${inc}%` }} />
+              <div className="flex-1 rounded-md bg-brand-200" style={{ height: `${exp}%` }} />
+            </div>
+          ))}
+        </div>
 
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div className="space-y-4">
-              <h3 className="text-2xl font-semibold">Track Expenses</h3>
-              <p className="text-slate-300">
-                Easily add and manage your incomes and expenses with clear categories.
-                Keep full control of your cash flow and understand exactly where your money goes each month.
-              </p>
-              <ul className="text-slate-400 text-sm list-disc list-inside space-y-1">
-                <li>Expenses categorization</li>
-                <li>Clean interface</li>
-                <li>Real-time updates</li>
-              </ul>
+        <div className="mt-6 space-y-2.5">
+          {[
+            { icon: Wallet, label: "Salary", cat: "Income", amount: "+2 100,00 €", tone: "text-emerald-600", bg: "bg-emerald-50 text-emerald-600" },
+            { icon: ShoppingCart, label: "Groceries", cat: "Expense", amount: "−64,20 €", tone: "text-ink", bg: "bg-brand-50 text-brand-600" },
+            { icon: UtensilsCrossed, label: "Dining", cat: "Expense", amount: "−28,00 €", tone: "text-ink", bg: "bg-amber-50 text-amber-600" },
+          ].map(({ icon: Icon, label, cat, amount, tone, bg }) => (
+            <div key={label} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2.5">
+              <span className={`grid h-9 w-9 place-items-center rounded-lg ${bg}`}>
+                <Icon className="h-[18px] w-[18px]" />
+              </span>
+              <div className="flex-1">
+                <p className="text-sm font-medium">{label}</p>
+                <p className="text-xs text-ink-muted">{cat}</p>
+              </div>
+              <p className={`text-sm font-semibold tabular-nums ${tone}`}>{amount}</p>
             </div>
-            <div className="h-90 flex items-center justify-center overflow-hidden">
-              <img
-                src={trackScreen}
-                alt="track screen"
-              />
-            </div>
+          ))}
+        </div>
       </div>
+    </div>
+  );
+}
 
-            <div className="grid md:grid-cols-2 gap-12 items-center">
-              <div className="h-90 flex items-center justify-center overflow-hidden">
-              <img
-                src={graphScreen}
-                alt="Graph screen"
-              />
-            </div>
-              <div className="space-y-4">
-                <h3 className="text-2xl font-semibold">Graphic visualization</h3>
-                <p className="text-slate-300">
-                  Visualize your finances with clear, intuitive graphs
-                  that make it easy to spot trends and track your progress over time.
-                </p>
-                <ul className="text-slate-400 text-sm list-disc list-inside space-y-1">
-                  <li>Clean dashboard</li>
-                  <li>Understandable graphs</li>
-                  <li>Comparison between income and expenses</li>
-                </ul>
-              </div>
-            </div>
+function HomeDisconnected() {
+  const { user } = useAuth();
 
-            <div className="grid md:grid-cols-2 gap-12 items-center">
-              <div className="space-y-4">
-                <h3 className="text-2xl font-semibold">Secure Data</h3>
-                <p className="text-slate-300">
-                  Your financial information and password are protected with industry-grade
-                  security protocols and encryption.
-                </p>
-                <ul className="text-slate-400 text-sm list-disc list-inside space-y-1">
-                  <li>Hashed password</li>
-                  <li>No personal data usage — your information stays yours</li>
-                  <li>Clear and transparent security practices</li>
-                </ul>
+  return (
+    <div className="min-h-screen bg-white">
+      <NavbarDisconnected />
+
+      {/* HERO */}
+      <section className="relative overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[520px] opacity-60"
+          style={{
+            backgroundImage: "radial-gradient(circle at 1px 1px, #d9dde5 1px, transparent 0)",
+            backgroundSize: "24px 24px",
+            maskImage: "linear-gradient(to bottom, black, transparent)",
+            WebkitMaskImage: "linear-gradient(to bottom, black, transparent)",
+          }}
+        />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-4 pb-20 pt-14 sm:px-6 md:pt-20 lg:grid-cols-2 lg:gap-10 lg:pb-28">
+          <div className="text-center lg:text-left">
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-ink-soft shadow-card">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              Free personal finance tracker
+            </span>
+            <h1 className="mt-6 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-[56px]">
+              Know exactly where your money goes.
+            </h1>
+            <p className="mx-auto mt-5 max-w-lg text-lg leading-relaxed text-ink-muted lg:mx-0">
+              BlueTrack brings your income and expenses together and turns them into clear charts, so you can
+              make better decisions every month.
+            </p>
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
+              <Link to={user ? "/dashboard" : "/signup"} className="btn-primary h-12 px-6 text-[15px]">
+                {user ? "Open my dashboard" : "Create a free account"}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              {!user && (
+                <Link to="/signin" className="btn-secondary h-12 px-6 text-[15px]">
+                  I already have an account
+                </Link>
+              )}
+            </div>
+            <div className="mt-8 flex items-center justify-center gap-6 text-sm text-ink-muted lg:justify-start">
+              <span className="inline-flex items-center gap-1.5">
+                <ArrowDownLeft className="h-4 w-4 text-emerald-600" /> Track income
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <ArrowUpRight className="h-4 w-4 text-rose-500" /> Control spending
+              </span>
+            </div>
+          </div>
+
+          <ProductPreview />
+        </div>
+      </section>
+
+      {/* FEATURES */}
+      <section className="border-t border-line bg-canvas">
+        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-sm font-semibold text-brand-600">Features</p>
+            <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+              Everything you need, nothing you don't
+            </h2>
+            <p className="mt-4 text-ink-muted">
+              A focused tool to understand your budget, without the complexity of a banking app.
+            </p>
+          </div>
+
+          <div className="mt-14 grid gap-5 md:grid-cols-3">
+            {FEATURES.map(({ icon: Icon, title, text }) => (
+              <div key={title} className="card p-6">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-600">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <h3 className="mt-5 text-[17px] font-semibold tracking-tight">{title}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">{text}</p>
               </div>
-              <div className="h-90 flex items-center justify-center overflow-hidden">
-              <img
-                src={cadena}
-                alt="cadena"
-                className='h-48'
-              />
-            </div>
-            </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      {!user && (
+        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+          <div className="relative overflow-hidden rounded-3xl bg-ink px-8 py-14 text-center sm:px-16">
+            <div className="pointer-events-none absolute -left-20 -top-20 h-72 w-72 rounded-full bg-brand-600/40 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-24 -right-16 h-72 w-72 rounded-full bg-brand-400/30 blur-3xl" />
+            <h2 className="relative text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+              Take control of your budget today
+            </h2>
+            <p className="relative mx-auto mt-4 max-w-md text-white/70">
+              Create your account and add your first transaction in less than a minute.
+            </p>
+            <Link to="/signup" className="btn relative mt-8 h-12 bg-white px-6 text-[15px] text-ink hover:bg-white/90">
+              Get started for free
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </section>
+      )}
 
-        <p className="text-center text-xs text-slate-400 mt-20 mb-10">
-          © 2025 Yassine Deplanque
-        </p>
-      </div>
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-8 text-sm text-ink-muted sm:flex-row sm:px-6">
+          <p>© {new Date().getFullYear()} BlueTrack · Yassine Deplanque</p>
+          <div className="flex gap-5">
+            <Link to="/signin" className="hover:text-ink">Sign in</Link>
+            <Link to="/signup" className="hover:text-ink">Create account</Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
