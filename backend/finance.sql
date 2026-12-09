@@ -3,6 +3,7 @@ START TRANSACTION;
 SET time_zone = "+00:00";
 
 DROP TABLE IF EXISTS `budget`;
+DROP TABLE IF EXISTS `import_rule`;
 DROP TABLE IF EXISTS `expenses`;
 DROP TABLE IF EXISTS `income`;
 DROP TABLE IF EXISTS `recurring`;
@@ -15,8 +16,10 @@ CREATE TABLE IF NOT EXISTS `expenses` (
   `note` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `user_id` int NOT NULL,
   `recurring_id` int DEFAULT NULL,
+  `external_id` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `fk_expenses_user` (`user_id`),
+  UNIQUE KEY `uq_expenses_external` (`user_id`, `external_id`),
   KEY `fk_expenses_recurring` (`recurring_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -34,8 +37,10 @@ CREATE TABLE IF NOT EXISTS `income` (
   `note` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `user_id` int NOT NULL,
   `recurring_id` int DEFAULT NULL,
+  `external_id` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `fk_income_user` (`user_id`),
+  UNIQUE KEY `uq_income_external` (`user_id`, `external_id`),
   KEY `fk_income_recurring` (`recurring_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -88,6 +93,16 @@ CREATE TABLE IF NOT EXISTS `recurring` (
   KEY `idx_recurring_due` (`active`, `next_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+CREATE TABLE IF NOT EXISTS `import_rule` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `type` enum('expense','income') COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'expense',
+  `keyword` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
+  `category` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_import_rule` (`user_id`, `type`, `keyword`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 ALTER TABLE `budget`
   ADD CONSTRAINT `fk_budget_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
@@ -96,6 +111,9 @@ ALTER TABLE `expenses`
 
 ALTER TABLE `income`
   ADD CONSTRAINT `fk_income_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `import_rule`
+  ADD CONSTRAINT `fk_import_rule_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
 ALTER TABLE `recurring`
   ADD CONSTRAINT `fk_recurring_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 

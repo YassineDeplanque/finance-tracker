@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { ArrowLeftRight, Download, Plus, RefreshCw, Search, SearchX } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowLeftRight, Download, Plus, RefreshCw, Search, SearchX, Upload } from "lucide-react";
 import { useTransactionModal } from "../context/TransactionModalContext";
 import useTransactions from "../lib/useTransactions";
 import { exportTransactionsCsv } from "../lib/csv";
@@ -73,8 +74,17 @@ function Transactions() {
         subtitle="Every income and expense, in one place."
         actions={
           <>
-            <button className="btn-secondary" onClick={handleExport} disabled={loading || visible.length === 0}>
-              <Download className="h-4 w-4" /> Export CSV
+            <Link to="/import" className="btn-secondary" aria-label="Import a bank statement" title="Import a bank statement">
+              <Upload className="h-4 w-4" /> <span className="hidden sm:inline">Import</span>
+            </Link>
+            <button
+              className="btn-secondary"
+              onClick={handleExport}
+              disabled={loading || visible.length === 0}
+              aria-label="Export CSV"
+              title="Export CSV"
+            >
+              <Download className="h-4 w-4" /> <span className="hidden sm:inline">Export CSV</span>
             </button>
             <button className="btn-primary" onClick={() => modal.add()}>
               <Plus className="h-4 w-4" /> Add transaction <Kbd>N</Kbd>

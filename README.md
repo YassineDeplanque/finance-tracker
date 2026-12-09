@@ -38,6 +38,13 @@ It started as a personal tool and grew into a complete SaaS-style application th
 - Pause / resume, a 30-day upcoming list and your monthly fixed costs at a glance
 - "Repeat" option in the transaction dialog; generated transactions show a ↻ icon
 
+### Bank statement import
+- Drop a **CSV or OFX** file exported from your bank: read in the browser, only the imported lines are sent
+- Bank labels are cleaned up ("CB CARREFOUR CITY 07/12 X1234" → "Carrefour City") and sorted into categories automatically
+- Your corrections are remembered for the next imports (one change applies to every line of the same merchant)
+- No duplicates: lines imported before are skipped, and lines already added by hand or by a recurring payment are linked instead of added again
+- Columns are detected for most French banks (header lines, `;` or `,`, debit / credit columns) and can be adjusted
+
 ### Feedback
 - Built-in form to report a bug or suggest an idea, sent with **EmailJS**
 
@@ -77,7 +84,7 @@ docker run -d --name finance-mysql --restart unless-stopped \
 
 `backend/finance.sql` creates the tables (`user`, `income`, `expenses`, `budget`) with a few sample rows.
 
-**Existing database?** Apply the migrations in `backend/migrations/` in order. For example, `001_decimal_notes_budgets.sql` switches amounts to `DECIMAL`, adds notes and creates the `budget` table; `002_recurring.sql` adds recurring payments.
+**Existing database?** Apply the migrations in `backend/migrations/` in order. For example, `001_decimal_notes_budgets.sql` switches amounts to `DECIMAL`, adds notes and creates the `budget` table; `002_recurring.sql` adds recurring payments; `003_bank_import.sql` adds statement imports.
 
 ### 2. Backend
 

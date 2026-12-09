@@ -6,6 +6,7 @@ import transactionRoutes from './routes/transactionRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import budgetRoutes from './routes/budgetRoutes.js';
 import recurringRoutes from './routes/recurringRoutes.js';
+import importRoutes from './routes/importRoutes.js';
 import { startRecurringScheduler } from './lib/recurring.js';
 
 dotenv.config();
@@ -21,7 +22,9 @@ app.use(cors({
     credentials: true
 }));
 
-app.use(express.json());
+// 100 kb bodies, except bank imports which parse their own (bigger) body
+const jsonBody = express.json();
+app.use((req, res, next) => (req.path.startsWith('/import') ? next() : jsonBody(req, res, next)));
 
 app.get("/health", (req, res) => {
     res.status(200).json({
@@ -46,6 +49,7 @@ app.use('/transaction', transactionRoutes);
 app.use('/user', userRoutes);
 app.use('/budget', budgetRoutes);
 app.use('/recurring', recurringRoutes);
+app.use('/import', importRoutes);
 
 app.listen(port, () => {
     console.log("Server running on port ", port);
