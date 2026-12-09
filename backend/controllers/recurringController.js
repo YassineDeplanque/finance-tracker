@@ -106,6 +106,16 @@ export const createRecurring = async (req, res) => {
                 values.note,
             ]
         );
+        // Past transactions this recurring payment was detected from get linked to it
+        const link = Array.isArray(req.body.link_ids) ? req.body.link_ids.map(Number).filter(Number.isInteger).slice(0, 200) : [];
+        if (link.length) {
+            const { table } = tableFor(values.kind);
+            await pool.query(`UPDATE ${table} SET recurring_id = ? WHERE user_id = ? AND recurring_id IS NULL AND id IN (?)`, [
+                result.insertId,
+                req.user.userId,
+                link,
+            ]);
+        }
         const created = await runDueRecurring(req.user.userId);
         const rule = await findRule(result.insertId, req.user.userId);
         return res.status(201).json({ success: true, message: "Recurring payment added", created, recurring: rule });

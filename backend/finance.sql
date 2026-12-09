@@ -3,6 +3,7 @@ START TRANSACTION;
 SET time_zone = "+00:00";
 
 DROP TABLE IF EXISTS `budget`;
+DROP TABLE IF EXISTS `goal`;
 DROP TABLE IF EXISTS `import_rule`;
 DROP TABLE IF EXISTS `expenses`;
 DROP TABLE IF EXISTS `income`;
@@ -103,6 +104,19 @@ CREATE TABLE IF NOT EXISTS `import_rule` (
   UNIQUE KEY `uq_import_rule` (`user_id`, `type`, `keyword`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+CREATE TABLE IF NOT EXISTS `goal` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `name` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
+  `target` decimal(10,2) NOT NULL,
+  `saved` decimal(10,2) NOT NULL DEFAULT 0,
+  `deadline` date DEFAULT NULL,
+  `color` varchar(16) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '#3b66f5',
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_goal_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 ALTER TABLE `budget`
   ADD CONSTRAINT `fk_budget_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
@@ -111,6 +125,9 @@ ALTER TABLE `expenses`
 
 ALTER TABLE `income`
   ADD CONSTRAINT `fk_income_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `goal`
+  ADD CONSTRAINT `fk_goal_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
 ALTER TABLE `import_rule`
   ADD CONSTRAINT `fk_import_rule_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 

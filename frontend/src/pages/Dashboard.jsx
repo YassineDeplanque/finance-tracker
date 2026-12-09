@@ -32,6 +32,7 @@ import {
 import TransactionRow from "../components/TransactionRow";
 import BudgetProgress from "../components/BudgetProgress";
 import SubscriptionsCard from "../components/SubscriptionsCard";
+import ForecastCard from "../components/ForecastCard";
 import { isSubscription } from "../lib/recurring";
 import { EmptyState, Kbd, PageHeader, SegmentedControl, Skeleton } from "../components/ui";
 
@@ -270,6 +271,8 @@ function Dashboard() {
           }
         />
       </div>
+
+      <ForecastCard />
 
       {isEmpty ? (
         <div className="card mt-6">

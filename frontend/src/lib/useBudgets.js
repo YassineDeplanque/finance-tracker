@@ -23,14 +23,20 @@ export default function useBudgets() {
     reload();
   }, [reload]);
 
+  // Budgets changed elsewhere (budgets page → alerts)
+  useEffect(() => {
+    window.addEventListener("budgets:changed", reload);
+    return () => window.removeEventListener("budgets:changed", reload);
+  }, [reload]);
+
   const save = async (category, amount) => {
     await api.put("/budget", { category, amount });
-    await reload();
+    window.dispatchEvent(new Event("budgets:changed"));
   };
 
   const remove = async (category) => {
     await api.delete(`/budget/${encodeURIComponent(category)}`);
-    await reload();
+    window.dispatchEvent(new Event("budgets:changed"));
   };
 
   return { budgets, loading, error, reload, save, remove };

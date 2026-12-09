@@ -11,6 +11,8 @@ import Contact from './pages/Contact';
 import Budgets from './pages/Budgets';
 import Recurring from './pages/Recurring';
 import Import from './pages/Import';
+import Goals from './pages/Goals';
+import Recap from './pages/Recap';
 import Settings from './pages/Settings';
 import NotFound from './pages/NotFound';
 import ProtectedRoutes, { GuestRoutes } from './components/ProtectedRoutes';
@@ -28,6 +30,8 @@ function App() {
                 <Route path="/budgets" element={<Budgets />} />
                 <Route path="/recurring" element={<Recurring />} />
                 <Route path="/import" element={<Import />} />
+                <Route path="/goals" element={<Goals />} />
+                <Route path="/recap" element={<Recap />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/settings" element={<Settings />} />
               </Route>

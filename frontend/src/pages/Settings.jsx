@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { Link } from "react-router-dom";
+import { AlertTriangle, ArrowRight, MessageSquare } from "lucide-react";
+import ImportRules from "../components/ImportRules";
 import api, { apiErrorMessage } from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -203,13 +205,24 @@ function Settings() {
   const { user } = useAuth();
   return (
     <>
-      <PageHeader title="Settings" subtitle="Manage your account and security." />
+      <PageHeader title="Settings" subtitle="Manage your account, security and import rules." />
       <div className="space-y-6">
         <Section title="Profile" description="Your name and the email you sign in with.">
           <ProfileForm key={`${user?.name}|${user?.lastname}|${user?.email}`} />
         </Section>
         <Section title="Password" description="Use a long password you don't use anywhere else.">
           <PasswordForm />
+        </Section>
+        <Section
+          title="Import categories"
+          description="What BlueTrack learnt from your statement imports. Change or forget a rule here."
+        >
+          <ImportRules />
+        </Section>
+        <Section title="Feedback" description="A bug, an idea? We read everything.">
+          <Link to="/contact" className="btn-secondary w-fit">
+            <MessageSquare className="h-4 w-4" /> Send feedback <ArrowRight className="h-4 w-4" />
+          </Link>
         </Section>
         <Section
           title="Delete account"

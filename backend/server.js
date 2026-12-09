@@ -7,6 +7,7 @@ import userRoutes from './routes/userRoutes.js';
 import budgetRoutes from './routes/budgetRoutes.js';
 import recurringRoutes from './routes/recurringRoutes.js';
 import importRoutes from './routes/importRoutes.js';
+import goalRoutes from './routes/goalRoutes.js';
 import { startRecurringScheduler } from './lib/recurring.js';
 
 dotenv.config();
@@ -50,6 +51,7 @@ app.use('/user', userRoutes);
 app.use('/budget', budgetRoutes);
 app.use('/recurring', recurringRoutes);
 app.use('/import', importRoutes);
+app.use('/goal', goalRoutes);
 
 app.listen(port, () => {
     console.log("Server running on port ", port);

@@ -162,3 +162,41 @@ export const importRows = async (req, res) => {
         conn.release();
     }
 };
+
+// ---------- categories learnt from imports (managed in Settings) ----------
+
+export const getRules = async (req, res) => {
+    try {
+        const [rows] = await pool.execute(
+            "SELECT id, type, keyword, category FROM import_rule WHERE user_id = ? ORDER BY type, keyword",
+            [req.user.userId]
+        );
+        return res.status(200).json(rows);
+    } catch (err) {
+        return serverError(res, "listing import rules", err);
+    }
+};
+
+export const updateRule = async (req, res) => {
+    const category = String(req.body.category || "").trim().slice(0, 255);
+    if (!category) return res.status(400).json({ success: false, message: "Pick a category." });
+    try {
+        await pool.execute("UPDATE import_rule SET category = ? WHERE id = ? AND user_id = ?", [
+            category,
+            req.params.id,
+            req.user.userId,
+        ]);
+        return res.status(200).json({ success: true, message: "Rule updated" });
+    } catch (err) {
+        return serverError(res, "updating an import rule", err);
+    }
+};
+
+export const deleteRule = async (req, res) => {
+    try {
+        await pool.execute("DELETE FROM import_rule WHERE id = ? AND user_id = ?", [req.params.id, req.user.userId]);
+        return res.status(200).json({ success: true, message: "Rule deleted" });
+    } catch (err) {
+        return serverError(res, "deleting an import rule", err);
+    }
+};

@@ -1,5 +1,6 @@
 import { Link, NavLink } from "react-router-dom";
-import { LayoutDashboard, ArrowLeftRight, MessageSquare, LogOut, Target, Settings, Repeat } from "lucide-react";
+import { LayoutDashboard, ArrowLeftRight, MessageSquare, LogOut, Target, Settings, Repeat, PiggyBank, CalendarRange } from "lucide-react";
+import AlertsBell from "./AlertsBell";
 import { useAuth } from "../context/AuthContext";
 import { Logo } from "./ui";
 
@@ -8,7 +9,10 @@ export const NAV_ITEMS = [
   { to: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { to: "/budgets", label: "Budgets", icon: Target },
   { to: "/recurring", label: "Recurring", icon: Repeat },
-  { to: "/contact", label: "Feedback", icon: MessageSquare },
+  { to: "/goals", label: "Goals", icon: PiggyBank },
+  // Not in the phone tab bar (5 tabs max): reached from the dashboard and settings
+  { to: "/recap", label: "Monthly recap", icon: CalendarRange, mobile: false },
+  { to: "/contact", label: "Feedback", icon: MessageSquare, mobile: false },
 ];
 
 const initials = (user) =>
@@ -39,9 +43,12 @@ export function Sidebar() {
 
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-white md:flex">
-      <Link to="/dashboard" className="flex h-16 items-center px-6">
-        <Logo />
-      </Link>
+      <div className="flex h-16 items-center justify-between pl-6 pr-3">
+        <Link to="/dashboard">
+          <Logo />
+        </Link>
+        <AlertsBell />
+      </div>
 
       <nav className="flex-1 space-y-1 px-3 pt-4">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
@@ -101,6 +108,7 @@ export function MobileNav() {
           <Logo />
         </Link>
         <div className="flex items-center gap-1">
+          <AlertsBell align="right" />
           <Link to="/settings" aria-label="Account settings">
             <Avatar user={user} className="h-8 w-8 text-xs" />
           </Link>
@@ -111,7 +119,7 @@ export function MobileNav() {
       </header>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        {NAV_ITEMS.filter((item) => item.mobile !== false).map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}

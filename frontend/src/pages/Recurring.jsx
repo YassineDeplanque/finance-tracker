@@ -23,6 +23,7 @@ import useRecurring, {
   upcoming,
 } from "../lib/recurring";
 import CategoryGrid from "../components/CategoryGrid";
+import DetectedSubscriptions from "../components/DetectedSubscriptions";
 import { EmptyState, Field, Modal, PageHeader, SegmentedControl, Skeleton, Spinner } from "../components/ui";
 
 const day = (d) => formatDate(dayToDate(d));
@@ -438,6 +439,8 @@ function Recurring() {
           )
         }
       />
+
+      {!loading && !error && <DetectedSubscriptions />}
 
       {error ? (
         <div className="card">

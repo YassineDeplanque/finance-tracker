@@ -5,6 +5,7 @@ import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { TransactionModalProvider } from "../context/TransactionModalContext";
+import { InsightsProvider } from "../context/InsightsContext";
 import { runRecurring } from "../lib/recurring";
 
 function Layout() {
@@ -27,6 +28,7 @@ function Layout() {
   }, [toast]);
 
   return (
+    <InsightsProvider>
     <TransactionModalProvider>
       <div className="min-h-screen bg-canvas">
         <Sidebar />
@@ -38,6 +40,7 @@ function Layout() {
         </main>
       </div>
     </TransactionModalProvider>
+    </InsightsProvider>
   );
 }
 

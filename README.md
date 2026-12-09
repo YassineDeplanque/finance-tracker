@@ -27,6 +27,19 @@ It started as a personal tool and grew into a complete SaaS-style application th
 - Balance, income and expenses, with the change compared to the previous period
 - Cash flow chart and spending by category
 - Recent transactions and budget progress
+- **End-of-month forecast**: what should be left on the last day, from what is already spent, the recurring payments still due and your usual everyday spending
+
+### Alerts
+- A bell in the sidebar (top bar on phones) lists what deserves a look: a budget at 80% or over, a month heading into the red, a subscription that went up, an unusually big expense, a payment due tomorrow, last month's recap
+- Each alert can be dismissed, and links to the right page
+
+### Monthly recap
+- One page per month: spent, earned, saved and savings rate compared to the month before
+- Where the money went, the categories that went up or down the most, the 5 biggest expenses, subscriptions and a 6-month trend
+
+### Savings goals
+- Goals with a target and an optional date ("Holidays, 1 200 € by June"): progress bar and how much to put aside each month to make it
+- Put money in or take some out; savings are not counted as spending
 
 ### Budgets
 - Monthly limit per expense category, with progress bars that turn amber at 80% and red when over
@@ -37,6 +50,7 @@ It started as a personal tool and grew into a complete SaaS-style application th
 - Added to your transactions automatically on each due date: the server checks every hour and when you open the app
 - Pause / resume, a 30-day upcoming list and your monthly fixed costs at a glance
 - "Repeat" option in the transaction dialog; generated transactions show a ↻ icon
+- **Subscriptions found for you**: a merchant paid every month for about the same amount is suggested; one click tracks it and links its past payments
 
 ### Bank statement import
 - Drop a **CSV or OFX** file exported from your bank: read in the browser, only the imported lines are sent
@@ -44,6 +58,10 @@ It started as a personal tool and grew into a complete SaaS-style application th
 - Your corrections are remembered for the next imports (one change applies to every line of the same merchant)
 - No duplicates: lines imported before are skipped, and lines already added by hand or by a recurring payment are linked instead of added again
 - Columns are detected for most French banks (header lines, `;` or `,`, debit / credit columns) and can be adjusted
+- The rules learnt from your choices can be changed or forgotten in Settings
+
+### Installable app
+- Add BlueTrack to your phone's home screen or install it on your computer: own icon, full screen, opens instantly (the app is cached; your data always comes from the server)
 
 ### Feedback
 - Built-in form to report a bug or suggest an idea, sent with **EmailJS**
@@ -84,7 +102,7 @@ docker run -d --name finance-mysql --restart unless-stopped \
 
 `backend/finance.sql` creates the tables (`user`, `income`, `expenses`, `budget`) with a few sample rows.
 
-**Existing database?** Apply the migrations in `backend/migrations/` in order. For example, `001_decimal_notes_budgets.sql` switches amounts to `DECIMAL`, adds notes and creates the `budget` table; `002_recurring.sql` adds recurring payments; `003_bank_import.sql` adds statement imports.
+**Existing database?** Apply the migrations in `backend/migrations/` in order. For example, `001_decimal_notes_budgets.sql` switches amounts to `DECIMAL`, adds notes and creates the `budget` table; `002_recurring.sql` adds recurring payments; `003_bank_import.sql` adds statement imports; `004_goals.sql` adds savings goals.
 
 ### 2. Backend
 
@@ -156,7 +174,6 @@ npm start
 
 ## 🗺 Roadmap
 
-- Recurring transactions
 - Multi-currency support
 - Dark mode
 - PDF export
