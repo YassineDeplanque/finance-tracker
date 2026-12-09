@@ -12,19 +12,20 @@ export function ToastProvider({ children }) {
     setToasts((list) => list.filter((t) => t.id !== id));
   }, []);
 
+  // options.action = { label, onClick } shows a button (e.g. "Undo")
   const toast = useCallback(
-    (message, type = "success") => {
+    (message, type = "success", options = {}) => {
       const id = ++nextId;
-      setToasts((list) => [...list, { id, message, type }]);
-      setTimeout(() => dismiss(id), 3500);
+      setToasts((list) => [...list, { id, message, type, action: options.action }]);
+      setTimeout(() => dismiss(id), options.duration || (options.action ? 8000 : 3500));
     },
     [dismiss]
   );
 
   const api = useMemo(
     () => ({
-      success: (m) => toast(m, "success"),
-      error: (m) => toast(m, "error"),
+      success: (m, o) => toast(m, "success", o),
+      error: (m, o) => toast(m, "error", o),
     }),
     [toast]
   );
@@ -47,6 +48,18 @@ export function ToastProvider({ children }) {
               <CheckCircle2 className="h-[18px] w-[18px] shrink-0 text-emerald-400" />
             )}
             <span className="flex-1">{t.message}</span>
+            {t.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  dismiss(t.id);
+                  t.action.onClick();
+                }}
+                className="rounded-md px-2 py-1 font-semibold text-brand-300 hover:bg-white/10 hover:text-brand-200"
+              >
+                {t.action.label}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => dismiss(t.id)}

@@ -74,10 +74,18 @@ export function PasswordInput({ id, value, onChange, invalid, ...props }) {
   );
 }
 
-export function SegmentedControl({ options, value, onChange, size = "md" }) {
-  const pad = size === "sm" ? "h-8 px-2.5 text-[13px]" : "h-9 px-3.5 text-sm";
+export function Kbd({ children }) {
   return (
-    <div className="inline-flex rounded-xl bg-[#eceef2] p-1" role="tablist">
+    <kbd className="ml-1 hidden rounded-md border border-white/25 bg-white/15 px-1.5 py-px font-sans text-[11px] font-medium leading-4 lg:inline-block">
+      {children}
+    </kbd>
+  );
+}
+
+export function SegmentedControl({ options, value, onChange, size = "md" }) {
+  const pad = size === "sm" ? "h-8 px-2.5 text-[13px]" : "h-9 px-2.5 text-[13px] sm:px-3 sm:text-sm";
+  return (
+    <div className="inline-flex min-w-0 max-w-full overflow-x-auto rounded-xl bg-[#eceef2] p-1 [scrollbar-width:none]" role="tablist">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -87,7 +95,7 @@ export function SegmentedControl({ options, value, onChange, size = "md" }) {
             role="tab"
             aria-selected={active}
             onClick={() => onChange(o.value)}
-            className={`${pad} inline-flex items-center gap-1.5 rounded-lg font-medium transition-all ${
+            className={`${pad} inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg font-medium transition-all ${
               active ? "bg-white text-ink shadow-card" : "text-ink-muted hover:text-ink"
             }`}
           >
@@ -173,7 +181,7 @@ export function PageHeader({ title, subtitle, actions }) {
         <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{title}</h1>
         {subtitle && <p className="mt-1 text-[15px] text-ink-muted">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex min-w-0 items-center gap-2 [&>*]:shrink-0 [&>[role=tablist]]:shrink">{actions}</div>}
     </div>
   );
 }

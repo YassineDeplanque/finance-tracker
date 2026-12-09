@@ -126,3 +126,97 @@ export const logout = (req, res) => {
         message: "Logged out"
     });
 };
+
+// ====================== ACCOUNT ======================
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const publicUser = (u) => ({ id: u.id, name: u.name, lastname: u.lastname, email: u.email });
+
+const findUser = async (id) => {
+    const [rows] = await pool.execute("SELECT * FROM user WHERE id = ?", [id]);
+    return rows[0];
+};
+
+export const getMe = async (req, res) => {
+    try {
+        const user = await findUser(req.user.userId);
+        if (!user) return res.status(404).json({ success: false, message: "Account not found." });
+        return res.status(200).json({ success: true, user: publicUser(user) });
+    } catch (err) {
+        console.error("Error getting account:", err);
+        return res.status(500).json({ success: false, message: "Server error" });
+    }
+};
+
+export const updateMe = async (req, res) => {
+    const name = String(req.body.name || "").trim();
+    const lastname = String(req.body.lastname || "").trim();
+    const email = String(req.body.email || "").trim();
+
+    if (!name || !lastname || !EMAIL_RE.test(email)) {
+        return res.status(400).json({ success: false, message: "First name, last name and a valid email required." });
+    }
+
+    try {
+        const [taken] = await pool.execute("SELECT id FROM user WHERE email = ? AND id <> ?", [email, req.user.userId]);
+        if (taken.length > 0) {
+            return res.status(409).json({ success: false, message: "An account already exists with this email." });
+        }
+
+        await pool.execute("UPDATE user SET name = ?, lastname = ?, email = ? WHERE id = ?", [
+            name, lastname, email, req.user.userId
+        ]);
+
+        return res.status(200).json({ success: true, message: "Profile updated", user: publicUser({ id: req.user.userId, name, lastname, email }) });
+    } catch (err) {
+        console.error("Error updating account:", err);
+        return res.status(500).json({ success: false, message: "Server error" });
+    }
+};
+
+export const changePassword = async (req, res) => {
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword || String(newPassword).length < 8) {
+        return res.status(400).json({ success: false, message: "Current password and a new password of at least 8 characters required." });
+    }
+
+    try {
+        const user = await findUser(req.user.userId);
+        if (!user || !(await argon2.verify(user.password, currentPassword))) {
+            return res.status(400).json({ success: false, message: "Current password is incorrect." });
+        }
+
+        const hash = await argon2.hash(newPassword, { type: argon2.argon2id });
+        await pool.execute("UPDATE user SET password = ? WHERE id = ?", [hash, user.id]);
+
+        return res.status(200).json({ success: true, message: "Password changed" });
+    } catch (err) {
+        console.error("Error changing password:", err);
+        return res.status(500).json({ success: false, message: "Server error" });
+    }
+};
+
+// Deletes the account; income, expenses and budgets go with it (ON DELETE CASCADE).
+export const deleteMe = async (req, res) => {
+    const { password } = req.body;
+
+    if (!password) {
+        return res.status(400).json({ success: false, message: "Password required." });
+    }
+
+    try {
+        const user = await findUser(req.user.userId);
+        if (!user || !(await argon2.verify(user.password, password))) {
+            return res.status(400).json({ success: false, message: "Password is incorrect." });
+        }
+
+        await pool.execute("DELETE FROM user WHERE id = ?", [user.id]);
+
+        return res.status(200).json({ success: true, message: "Account deleted" });
+    } catch (err) {
+        console.error("Error deleting account:", err);
+        return res.status(500).json({ success: false, message: "Server error" });
+    }
+};

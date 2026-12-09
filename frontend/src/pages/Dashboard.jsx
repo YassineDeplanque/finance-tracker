@@ -11,14 +11,27 @@ import {
   Receipt,
   BarChart3,
   RefreshCw,
+  Target,
+  TrendingDown,
+  TrendingUp,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useTransactionModal } from "../context/TransactionModalContext";
 import useTransactions from "../lib/useTransactions";
+import useBudgets, { spentByCategory } from "../lib/useBudgets";
 import { categoryMeta } from "../lib/categories";
-import { PERIODS, formatCompactCurrency, formatCurrency, toInputDate } from "../lib/format";
-import TransactionModal from "../components/TransactionModal";
+import {
+  COMPARE_LABEL,
+  PERIODS,
+  formatCompactCurrency,
+  formatCurrency,
+  formatWholeCurrency,
+  inPeriod,
+  toInputDate,
+} from "../lib/format";
 import TransactionRow from "../components/TransactionRow";
-import { EmptyState, PageHeader, SegmentedControl, Skeleton } from "../components/ui";
+import BudgetProgress from "../components/BudgetProgress";
+import { EmptyState, Kbd, PageHeader, SegmentedControl, Skeleton } from "../components/ui";
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -26,6 +39,8 @@ const greeting = () => {
   if (h < 18) return "Good afternoon";
   return "Good evening";
 };
+
+const sum = (list) => list.reduce((s, t) => s + t.amount, 0);
 
 // Buckets: one per day for "this month", one per month otherwise.
 function buildCashFlow(income, expenses, period) {
@@ -63,6 +78,27 @@ function buildCashFlow(income, expenses, period) {
   };
 }
 
+// "+12% vs last month": green when it's good news, red when it's bad.
+function Delta({ current, previous, label, higherIsGood }) {
+  if (!label || !previous) return null;
+  const change = ((current - previous) / Math.abs(previous)) * 100;
+  if (!Number.isFinite(change)) return null;
+  const rounded = Math.round(change);
+  const good = rounded === 0 ? null : (rounded > 0) === higherIsGood;
+  const Icon = rounded >= 0 ? TrendingUp : TrendingDown;
+  const tone = good === null ? "bg-canvas text-ink-muted" : good ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700";
+  return (
+    <span className="mt-2 inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-ink-muted">
+      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${tone}`}>
+        <Icon className="h-3 w-3" />
+        {rounded > 0 ? "+" : ""}
+        {rounded}%
+      </span>
+      vs {label}
+    </span>
+  );
+}
+
 function StatCard({ label, value, icon: Icon, tone, loading, sub, className = "" }) {
   return (
     <div className={`card p-4 sm:p-5 ${className}`}>
@@ -77,7 +113,7 @@ function StatCard({ label, value, icon: Icon, tone, loading, sub, className = ""
       ) : (
         <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums sm:text-[26px]">{value}</p>
       )}
-      {sub && !loading && <p className="mt-1 text-[13px] text-ink-muted">{sub}</p>}
+      {!loading && sub && <div className="text-[13px] text-ink-muted">{sub}</div>}
     </div>
   );
 }
@@ -93,13 +129,24 @@ const tooltip = {
 
 function Dashboard() {
   const { user } = useAuth();
+  const modal = useTransactionModal();
   const [period, setPeriod] = useState("/month");
-  const [modal, setModal] = useState(null);
-  const { income, expenses, totalIncome, totalExpenses, loading, error, reload } = useTransactions(period);
+  // Everything is loaded once and filtered here, so the previous period can be compared.
+  const all = useTransactions("/year");
+  const { budgets } = useBudgets();
+  const { loading, error, reload } = all;
 
+  const income = useMemo(() => inPeriod(all.income, period), [all.income, period]);
+  const expenses = useMemo(() => inPeriod(all.expenses, period), [all.expenses, period]);
+  const prevIncome = useMemo(() => sum(inPeriod(all.income, period, 1)), [all.income, period]);
+  const prevExpenses = useMemo(() => sum(inPeriod(all.expenses, period, 1)), [all.expenses, period]);
+
+  const totalIncome = sum(income);
+  const totalExpenses = sum(expenses);
   const balance = totalIncome - totalExpenses;
   const savingsRate = totalIncome > 0 ? Math.round((balance / totalIncome) * 100) : null;
   const periodLabel = PERIODS.find((p) => p.value === period)?.label.toLowerCase();
+  const compareLabel = COMPARE_LABEL[period];
 
   const flow = useMemo(() => buildCashFlow(income, expenses, period), [income, expenses, period]);
 
@@ -114,8 +161,19 @@ function Dashboard() {
   }, [expenses]);
 
   const recent = useMemo(
-    () => [...income, ...expenses].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 6),
+    () => [...income, ...expenses].sort((a, b) => new Date(b.date) - new Date(a.date) || b.id - a.id).slice(0, 6),
     [income, expenses]
+  );
+
+  // Budgets are monthly, whatever period is selected.
+  const monthSpent = useMemo(() => spentByCategory(inPeriod(all.expenses, "/month")), [all.expenses]);
+  const budgetRows = useMemo(
+    () =>
+      budgets
+        .map((b) => ({ ...b, spent: monthSpent[b.category] || 0 }))
+        .sort((a, b) => b.spent / b.amount - a.spent / a.amount)
+        .slice(0, 4),
+    [budgets, monthSpent]
   );
 
   const isEmpty = !loading && income.length === 0 && expenses.length === 0;
@@ -128,9 +186,10 @@ function Dashboard() {
         actions={
           <>
             <SegmentedControl options={PERIODS} value={period} onChange={setPeriod} />
-            <button className="btn-primary" onClick={() => setModal({ type: "expense" })}>
+            <button className="btn-primary" onClick={() => modal.add()} aria-label="Add transaction">
               <Plus className="h-4 w-4" />
               <span className="hidden sm:inline">Add transaction</span>
+              <Kbd>N</Kbd>
             </button>
           </>
         }
@@ -153,7 +212,7 @@ function Dashboard() {
           icon={PiggyBank}
           tone="bg-brand-50 text-brand-600"
           loading={loading}
-          sub={savingsRate !== null ? `${savingsRate}% of income saved` : `Over ${periodLabel}`}
+          sub={<p className="mt-1">{savingsRate !== null ? `${savingsRate}% of income saved` : `Over ${periodLabel}`}</p>}
         />
         <StatCard
           label="Income"
@@ -161,7 +220,13 @@ function Dashboard() {
           icon={ArrowDownLeft}
           tone="bg-emerald-50 text-emerald-600"
           loading={loading}
-          sub={`${income.length} transaction${income.length === 1 ? "" : "s"}`}
+          sub={
+            compareLabel && prevIncome ? (
+              <Delta current={totalIncome} previous={prevIncome} label={compareLabel} higherIsGood />
+            ) : (
+              <p className="mt-1">{income.length} transaction{income.length === 1 ? "" : "s"}</p>
+            )
+          }
         />
         <StatCard
           label="Expenses"
@@ -169,7 +234,13 @@ function Dashboard() {
           icon={ArrowUpRight}
           tone="bg-rose-50 text-rose-600"
           loading={loading}
-          sub={`${expenses.length} transaction${expenses.length === 1 ? "" : "s"}`}
+          sub={
+            compareLabel && prevExpenses ? (
+              <Delta current={totalExpenses} previous={prevExpenses} label={compareLabel} higherIsGood={false} />
+            ) : (
+              <p className="mt-1">{expenses.length} transaction{expenses.length === 1 ? "" : "s"}</p>
+            )
+          }
         />
       </div>
 
@@ -180,7 +251,7 @@ function Dashboard() {
             title={`No transactions ${period === "/year" ? "yet" : `for ${periodLabel}`}`}
             text="Add your first income or expense and your charts will appear here."
             action={
-              <button className="btn-primary" onClick={() => setModal({ type: "expense" })}>
+              <button className="btn-primary" onClick={() => modal.add()}>
                 <Plus className="h-4 w-4" /> Add a transaction
               </button>
             }
@@ -277,7 +348,7 @@ function Dashboard() {
                     />
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                       <span className="text-xs text-ink-muted">Spent</span>
-                      <span className="text-lg font-semibold tabular-nums">{formatCompactCurrency(totalExpenses)}</span>
+                      <span className="text-lg font-semibold tabular-nums">{formatWholeCurrency(totalExpenses)}</span>
                     </div>
                   </div>
                   <ul className="mt-6 space-y-3">
@@ -297,37 +368,55 @@ function Dashboard() {
             </section>
           </div>
 
-          {/* RECENT */}
-          <section className="card mt-6 overflow-hidden">
-            <div className="flex items-center justify-between px-5 pb-2 pt-5 sm:px-6">
-              <h2 className="font-semibold tracking-tight">Recent transactions</h2>
-              <Link to="/transactions" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700">
-                View all <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-            {loading ? (
-              <div className="space-y-3 p-5">
-                {[0, 1, 2].map((i) => (
-                  <Skeleton key={i} className="h-12 w-full" />
-                ))}
+          <div className="mt-6 grid gap-6 xl:grid-cols-5">
+            {/* RECENT */}
+            <section className="card overflow-hidden xl:col-span-3">
+              <div className="flex items-center justify-between px-5 pb-2 pt-5 sm:px-6">
+                <h2 className="font-semibold tracking-tight">Recent transactions</h2>
+                <Link to="/transactions" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700">
+                  View all <ArrowRight className="h-4 w-4" />
+                </Link>
               </div>
-            ) : (
-              <ul className="divide-y divide-line">
-                {recent.map((tx) => (
-                  <TransactionRow key={`${tx.type}-${tx.id}`} tx={tx} />
-                ))}
-              </ul>
-            )}
-          </section>
+              {loading ? (
+                <div className="space-y-3 p-5">
+                  {[0, 1, 2].map((i) => (
+                    <Skeleton key={i} className="h-12 w-full" />
+                  ))}
+                </div>
+              ) : (
+                <ul className="divide-y divide-line">
+                  {recent.map((tx) => (
+                    <TransactionRow key={`${tx.type}-${tx.id}`} tx={tx} />
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {/* BUDGETS */}
+            <section className="card p-5 sm:p-6 xl:col-span-2">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold tracking-tight">Budgets this month</h2>
+                <Link to="/budgets" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700">
+                  {budgets.length ? "Manage" : "Set up"} <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+              {budgetRows.length === 0 ? (
+                <EmptyState
+                  icon={Target}
+                  title="No budgets yet"
+                  text="Set a monthly limit per category to keep your spending in check."
+                />
+              ) : (
+                <div className="mt-5 space-y-5">
+                  {budgetRows.map((b) => (
+                    <BudgetProgress key={b.category} category={b.category} amount={b.amount} spent={b.spent} compact />
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
         </>
       )}
-
-      <TransactionModal
-        open={!!modal}
-        defaultType={modal?.type}
-        onClose={() => setModal(null)}
-        onSaved={reload}
-      />
     </>
   );
 }

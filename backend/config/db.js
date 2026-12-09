@@ -14,7 +14,11 @@ export const pool = mysql.createPool({
     connectionLimit: 10,
     queueLimit: 0,
 
-    ssl: {
-        rejectUnauthorized: false
-    }
+    // DECIMAL columns come back as numbers instead of strings
+    decimalNumbers: true,
+
+    // Hosted databases usually need SSL: set DB_SSL=true in production.
+    ...(process.env.DB_SSL === "true" && {
+        ssl: { rejectUnauthorized: false }
+    })
 });

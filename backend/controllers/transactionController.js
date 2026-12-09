@@ -1,327 +1,131 @@
 import { pool } from "../config/db.js";
 
+// Income and expenses share the same shape: only the table and the label
+// column (source / category) differ.
+const KINDS = {
+    income: { table: "income", label: "source", name: "Income" },
+    expenses: { table: "expenses", label: "category", name: "Expense" },
+};
+
+// Period filters, appended to "WHERE user_id = ?".
+const PERIODS = {
+    all: "",
+    year: "AND YEAR(date) = YEAR(CURDATE())",
+    month: "AND YEAR(date) = YEAR(CURDATE()) AND MONTH(date) = MONTH(CURDATE())",
+    three: "AND DATE_FORMAT(date, '%Y-%m') >= DATE_FORMAT(CURDATE() - INTERVAL 2 MONTH, '%Y-%m')",
+};
+
+const serverError = (res, context, err) => {
+    console.error(`Error ${context}:`, err);
+    return res.status(500).json({ success: false, message: "Server error" });
+};
+
+const cleanNote = (note) => {
+    if (typeof note !== "string") return null;
+    const trimmed = note.trim().slice(0, 255);
+    return trimmed || null;
+};
+
+const list = (kind, period) => async (req, res) => {
+    const { table } = KINDS[kind];
+    try {
+        const [rows] = await pool.execute(
+            `SELECT * FROM ${table} WHERE user_id = ? ${PERIODS[period]} ORDER BY date DESC, id DESC`,
+            [req.user.userId]
+        );
+        return res.status(200).json(rows);
+    } catch (err) {
+        return serverError(res, `listing ${table} (${period})`, err);
+    }
+};
+
+const sum = (kind, period) => async (req, res) => {
+    const { table } = KINDS[kind];
+    try {
+        const [rows] = await pool.execute(
+            `SELECT COALESCE(SUM(amount), 0) AS total FROM ${table} WHERE user_id = ? ${PERIODS[period]}`,
+            [req.user.userId]
+        );
+        return res.status(200).json(rows[0]);
+    } catch (err) {
+        return serverError(res, `summing ${table} (${period})`, err);
+    }
+};
+
+const insert = (kind) => async (req, res) => {
+    const { table, label, name } = KINDS[kind];
+    const { amount, date, note } = req.body;
+    const labelValue = req.body[label];
+
+    if (!amount || !labelValue || !date) {
+        return res.status(400).json({ success: false, message: `Amount, ${label} and date required.` });
+    }
+
+    try {
+        const [result] = await pool.execute(
+            `INSERT INTO ${table} (amount, ${label}, date, note, user_id) VALUES (?, ?, ?, ?, ?)`,
+            [amount, labelValue, date, cleanNote(note), req.user.userId]
+        );
+        return res.status(201).json({ success: true, message: `${name} added`, id: result.insertId });
+    } catch (err) {
+        return serverError(res, `inserting into ${table}`, err);
+    }
+};
+
+const edit = (kind) => async (req, res) => {
+    const { table, label, name } = KINDS[kind];
+    const { amount, date, note } = req.body;
+    const labelValue = req.body[label];
+
+    if (!amount || !labelValue || !date) {
+        return res.status(400).json({ success: false, message: `Amount, ${label} and date required.` });
+    }
+
+    try {
+        await pool.execute(
+            `UPDATE ${table} SET amount = ?, ${label} = ?, date = ?, note = ? WHERE id = ? AND user_id = ?`,
+            [amount, labelValue, date, cleanNote(note), req.params.id, req.user.userId]
+        );
+        return res.status(200).json({ success: true, message: `${name} updated` });
+    } catch (err) {
+        return serverError(res, `updating ${table}`, err);
+    }
+};
+
+const remove = (kind) => async (req, res) => {
+    const { table, name } = KINDS[kind];
+    try {
+        await pool.execute(`DELETE FROM ${table} WHERE id = ? AND user_id = ?`, [req.params.id, req.user.userId]);
+        return res.status(200).json({ success: true, message: `${name} deleted` });
+    } catch (err) {
+        return serverError(res, `deleting from ${table}`, err);
+    }
+};
+
 // ====================== INCOME ======================
 
-export const getIncome = async (req, res) => {
-    try {
-        const query = 'SELECT * FROM income WHERE user_id = ? ORDER BY date DESC';
-        const [result] = await pool.execute(query, [req.user.userId]);
-
-        return res.status(200).json(result);
-    } catch (err) {
-        console.error("Error getting incomes:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
-
-export const getSumIncome = async (req, res) => {
-    try {
-        const query = 'SELECT SUM(amount) AS total FROM income WHERE user_id = ?';
-        const [result] = await pool.execute(query, [req.user.userId]);
-
-        return res.status(200).json(result[0]);
-    } catch (err) {
-        console.error("Error getting total income:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
-
-export const getIncomeMonth = async (req, res) => {
-    try {
-        const query = `
-            SELECT * FROM income 
-            WHERE user_id = ? 
-            AND YEAR(date) = YEAR(CURDATE()) 
-            AND MONTH(date) = MONTH(CURDATE()) 
-            ORDER BY date DESC
-        `;
-
-        const [result] = await pool.execute(query, [req.user.userId]);
-
-        return res.status(200).json(result);
-    } catch (err) {
-        console.error("Error getting monthly income:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
-
-export const getSumIncomeMonth = async (req, res) => {
-    try {
-        const query = `
-            SELECT SUM(amount) AS total FROM income 
-            WHERE user_id = ? 
-            AND YEAR(date) = YEAR(CURDATE()) 
-            AND MONTH(date) = MONTH(CURDATE())
-        `;
-
-        const [result] = await pool.execute(query, [req.user.userId]);
-
-        return res.status(200).json(result[0]);
-    } catch (err) {
-        console.error("Error getting monthly income sum:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
-
-export const getIncomeThreeMonths = async (req, res) => {
-    try {
-        const query = `
-            SELECT * FROM income 
-            WHERE user_id = ? 
-            AND DATE_FORMAT(date, '%Y-%m') >= DATE_FORMAT(CURDATE() - INTERVAL 2 MONTH, '%Y-%m')
-            ORDER BY date DESC
-        `;
-
-        const [result] = await pool.execute(query, [req.user.userId]);
-
-        return res.status(200).json(result);
-    } catch (err) {
-        console.error("Error getting last 3 months income:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
-
-export const getSumIncomeThreeMonths = async (req, res) => {
-    try {
-        const query = `
-            SELECT SUM(amount) AS total FROM income 
-            WHERE user_id = ? 
-            AND DATE_FORMAT(date, '%Y-%m') >= DATE_FORMAT(CURDATE() - INTERVAL 2 MONTH, '%Y-%m')
-        `;
-
-        const [result] = await pool.execute(query, [req.user.userId]);
-
-        return res.status(200).json(result[0]);
-    } catch (err) {
-        console.error("Error getting 3-month income sum:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
-
-export const insertIncome = async (req, res) => {
-    const { amount, source, date } = req.body;
-    const userId = req.user.userId;
-
-    if (!userId) {
-        return res.status(401).json({ success: false, message: "Unauthorized" });
-    }
-
-    if (!amount || !source || !date) {
-        return res.status(400).json({ success: false, message: "Amount, source and date required." });
-    }
-
-    try {
-        const query = `
-            INSERT INTO income (amount, source, date, user_id)
-            VALUES (?, ?, ?, ?)
-        `;
-
-        await pool.execute(query, [amount, source, date, userId]);
-
-        return res.status(201).json({ success: true, message: "Income added" });
-    } catch (err) {
-        console.error("Error inserting income:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
-
-export const editIncome = async (req, res) => {
-    const { id } = req.params;
-    const { amount, source, date } = req.body;
-
-    if (!amount || !source || !date) {
-        return res.status(400).json({ success: false, message: "Amount, source and date required." });
-    }
-
-    try {
-        const query = `
-            UPDATE income 
-            SET amount = ?, source = ?, date = ? 
-            WHERE id = ? AND user_id = ?
-        `;
-
-        await pool.execute(query, [amount, source, date, id, req.user.userId]);
-
-        return res.status(200).json({ success: true, message: "Income updated" });
-    } catch (err) {
-        console.error("Error updating income:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
-
-export const deleteIncome = async (req, res) => {
-    const { id } = req.params;
-
-    try {
-        const query = 'DELETE FROM income WHERE id = ? AND user_id = ?';
-        await pool.execute(query, [id, req.user.userId]);
-
-        return res.status(200).json({ success: true, message: "Income deleted" });
-    } catch (err) {
-        console.error("Error deleting income:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
+export const getIncome = list("income", "all");
+export const getSumIncome = sum("income", "all");
+export const getIncomeThisYear = list("income", "year");
+export const getSumIncomeThisYear = sum("income", "year");
+export const getIncomeMonth = list("income", "month");
+export const getSumIncomeMonth = sum("income", "month");
+export const getIncomeThreeMonths = list("income", "three");
+export const getSumIncomeThreeMonths = sum("income", "three");
+export const insertIncome = insert("income");
+export const editIncome = edit("income");
+export const deleteIncome = remove("income");
 
 // ====================== EXPENSES ======================
 
-export const getExpenses = async (req, res) => {
-    try {
-        const query = 'SELECT * FROM expenses WHERE user_id = ? ORDER BY date DESC';
-        const [result] = await pool.execute(query, [req.user.userId]);
-
-        return res.status(200).json(result);
-    } catch (err) {
-        console.error("Error getting expenses:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
-
-export const getSumExpenses = async (req, res) => {
-    try {
-        const query = 'SELECT SUM(amount) AS total FROM expenses WHERE user_id = ?';
-        const [result] = await pool.execute(query, [req.user.userId]);
-
-        return res.status(200).json(result[0]);
-    } catch (err) {
-        console.error("Error getting expenses sum:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
-
-export const getExpensesMonth = async (req, res) => {
-    try {
-        const query = `
-            SELECT * FROM expenses 
-            WHERE user_id = ? 
-            AND YEAR(date) = YEAR(CURDATE()) 
-            AND MONTH(date) = MONTH(CURDATE()) 
-            ORDER BY date DESC
-        `;
-
-        const [result] = await pool.execute(query, [req.user.userId]);
-
-        return res.status(200).json(result);
-    } catch (err) {
-        console.error("Error getting monthly expenses:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
-
-export const getSumExpensesMonth = async (req, res) => {
-    try {
-        const query = `
-            SELECT SUM(amount) AS total FROM expenses 
-            WHERE user_id = ? 
-            AND YEAR(date) = YEAR(CURDATE()) 
-            AND MONTH(date) = MONTH(CURDATE())
-        `;
-
-        const [result] = await pool.execute(query, [req.user.userId]);
-
-        return res.status(200).json(result[0]);
-    } catch (err) {
-        console.error("Error getting monthly expenses sum:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
-
-export const getExpensesThreeMonths = async (req, res) => {
-    try {
-        const query = `
-            SELECT * FROM expenses 
-            WHERE user_id = ? 
-            AND DATE_FORMAT(date, '%Y-%m') >= DATE_FORMAT(CURDATE() - INTERVAL 2 MONTH, '%Y-%m') 
-            ORDER BY date DESC
-        `;
-
-        const [result] = await pool.execute(query, [req.user.userId]);
-
-        return res.status(200).json(result);
-    } catch (err) {
-        console.error("Error getting last 3 months expenses:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
-
-export const getSumExpensesThreeMonths = async (req, res) => {
-    try {
-        const query = `
-            SELECT SUM(amount) AS total FROM expenses 
-            WHERE user_id = ? 
-            AND DATE_FORMAT(date, '%Y-%m') >= DATE_FORMAT(CURDATE() - INTERVAL 2 MONTH, '%Y-%m')
-        `;
-
-        const [result] = await pool.execute(query, [req.user.userId]);
-
-        return res.status(200).json(result[0]);
-    } catch (err) {
-        console.error("Error getting 3-month expenses sum:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
-
-export const insertExpenses = async (req, res) => {
-    const { amount, category, date } = req.body;
-    const userId = req.user.userId;
-
-    if (!userId) {
-        return res.status(401).json({ success: false, message: "Unauthorized" });
-    }
-
-    if (!amount || !category || !date) {
-        return res.status(400).json({ success: false, message: "Amount, category and date required." });
-    }
-
-    try {
-        const query = `
-            INSERT INTO expenses (amount, category, date, user_id)
-            VALUES (?, ?, ?, ?)
-        `;
-
-        await pool.execute(query, [amount, category, date, userId]);
-
-        return res.status(201).json({ success: true, message: "Expense added" });
-    } catch (err) {
-        console.error("Error inserting expense:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
-
-export const editExpenses = async (req, res) => {
-    const { id } = req.params;
-    const { amount, category, date } = req.body;
-
-    if (!amount || !category || !date) {
-        return res.status(400).json({ success: false, message: "Amount, category and date required." });
-    }
-
-    try {
-        const query = `
-            UPDATE expenses 
-            SET amount = ?, category = ?, date = ? 
-            WHERE id = ? AND user_id = ?
-        `;
-
-        await pool.execute(query, [amount, category, date, id, req.user.userId]);
-
-        return res.status(200).json({ success: true, message: "Expense updated" });
-    } catch (err) {
-        console.error("Error editing expense:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
-
-export const deleteExpenses = async (req, res) => {
-    const { id } = req.params;
-
-    try {
-        const query = 'DELETE FROM expenses WHERE id = ? AND user_id = ?';
-        await pool.execute(query, [id, req.user.userId]);
-
-        return res.status(200).json({ success: true, message: "Expense deleted" });
-    } catch (err) {
-        console.error("Error deleting expense:", err);
-        return res.status(500).json({ success: false, message: "Server error" });
-    }
-};
+export const getExpenses = list("expenses", "all");
+export const getSumExpenses = sum("expenses", "all");
+export const getExpensesThisYear = list("expenses", "year");
+export const getSumExpensesThisYear = sum("expenses", "year");
+export const getExpensesMonth = list("expenses", "month");
+export const getSumExpensesMonth = sum("expenses", "month");
+export const getExpensesThreeMonths = list("expenses", "three");
+export const getSumExpensesThreeMonths = sum("expenses", "three");
+export const insertExpenses = insert("expenses");
+export const editExpenses = edit("expenses");
+export const deleteExpenses = remove("expenses");

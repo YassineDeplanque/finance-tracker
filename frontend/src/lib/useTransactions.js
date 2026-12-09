@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import api, { apiErrorMessage } from "../api/axios";
 
-// Loads income and expenses for a period, normalised into one list.
+const CHANGED = "transactions:changed";
+
+// Tell every mounted list to reload (after an add, edit, delete or undo).
+export const notifyTransactionsChanged = () => window.dispatchEvent(new Event(CHANGED));
+
+const normalise = (rows, type, labelKey) =>
+  rows.map((r) => ({ ...r, type, label: r[labelKey], amount: Number(r.amount), note: r.note || "" }));
+
+// Loads income and expenses for a period ("/month", "/three", "/thisyear", "/year" = all).
 export default function useTransactions(period) {
   const [income, setIncome] = useState([]);
   const [expenses, setExpenses] = useState([]);
@@ -15,8 +23,8 @@ export default function useTransactions(period) {
         api.get(`/transaction/income${period}`),
         api.get(`/transaction/expenses${period}`),
       ]);
-      setIncome(inc.data.map((i) => ({ ...i, type: "income", label: i.source, amount: Number(i.amount) })));
-      setExpenses(exp.data.map((e) => ({ ...e, type: "expense", label: e.category, amount: Number(e.amount) })));
+      setIncome(normalise(inc.data, "income", "source"));
+      setExpenses(normalise(exp.data, "expense", "category"));
     } catch (err) {
       setError(apiErrorMessage(err, "Couldn't load your transactions."));
     } finally {
@@ -27,6 +35,11 @@ export default function useTransactions(period) {
   useEffect(() => {
     setLoading(true);
     reload();
+  }, [reload]);
+
+  useEffect(() => {
+    window.addEventListener(CHANGED, reload);
+    return () => window.removeEventListener(CHANGED, reload);
   }, [reload]);
 
   const totalIncome = income.reduce((s, i) => s + i.amount, 0);

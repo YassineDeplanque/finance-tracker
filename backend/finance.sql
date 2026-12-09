@@ -2,12 +2,14 @@ SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
 SET time_zone = "+00:00";
 
+DROP TABLE IF EXISTS `budget`;
 DROP TABLE IF EXISTS `expenses`;
 CREATE TABLE IF NOT EXISTS `expenses` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `amount` float NOT NULL,
+  `amount` decimal(10,2) NOT NULL,
   `category` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
   `date` date NOT NULL,
+  `note` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `user_id` int NOT NULL,
   PRIMARY KEY (`id`),
   KEY `fk_expenses_user` (`user_id`)
@@ -21,9 +23,10 @@ INSERT INTO `expenses` (`id`, `amount`, `category`, `date`, `user_id`) VALUES
 DROP TABLE IF EXISTS `income`;
 CREATE TABLE IF NOT EXISTS `income` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `amount` float NOT NULL,
+  `amount` decimal(10,2) NOT NULL,
   `source` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
   `date` date NOT NULL,
+  `note` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `user_id` int NOT NULL,
   PRIMARY KEY (`id`),
   KEY `fk_income_user` (`user_id`)
@@ -49,6 +52,18 @@ INSERT INTO `user` (`id`, `email`, `name`, `lastname`, `password`) VALUES
 (4, 'darkaoui@gmail.com', 'Darkaoui', 'Brioit', '$argon2id$v=19$m=65536,t=3,p=4$OPXZX1ZBncmR9WPZb6ITAQ$Te0D/kh2IeovitNgbBArn49fMHb7wYQBdYxqMehh0X8'),
 (5, 'werg', 'werg', 'weg', '$argon2id$v=19$m=65536,t=3,p=4$NKoD3TsOrLCINcDeAj2j5A$7HglRcjD6o2fKUgtsVp9hE0eHCBbpQJG1xytvki+hYo'),
 (6, 'werh', 'werg', 'wehr', '$argon2id$v=19$m=65536,t=3,p=4$IoFcap329UfQ1+Oqj9uc5w$lC8yutrbgrF8Dh7nGA6Auio/g1ceZecATopMaeKcVZk');
+
+CREATE TABLE IF NOT EXISTS `budget` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `category` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+  `amount` decimal(10,2) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_budget_user_category` (`user_id`, `category`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+ALTER TABLE `budget`
+  ADD CONSTRAINT `fk_budget_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE `expenses`
   ADD CONSTRAINT `fk_expenses_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;

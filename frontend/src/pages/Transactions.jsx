@@ -1,12 +1,11 @@
 import { useMemo, useState } from "react";
-import { ArrowLeftRight, Plus, RefreshCw, Search, SearchX } from "lucide-react";
-import api, { apiErrorMessage } from "../api/axios";
-import { useToast } from "../context/ToastContext";
+import { ArrowLeftRight, Download, Plus, RefreshCw, Search, SearchX } from "lucide-react";
+import { useTransactionModal } from "../context/TransactionModalContext";
 import useTransactions from "../lib/useTransactions";
+import { exportTransactionsCsv } from "../lib/csv";
 import { PERIODS, formatCurrency, toInputDate } from "../lib/format";
-import TransactionModal from "../components/TransactionModal";
 import TransactionRow from "../components/TransactionRow";
-import { EmptyState, Modal, PageHeader, SegmentedControl, Skeleton, Spinner } from "../components/ui";
+import { EmptyState, Kbd, PageHeader, SegmentedControl, Skeleton } from "../components/ui";
 
 const TYPES = [
   { value: "all", label: "All" },
@@ -28,20 +27,23 @@ const dayLabel = (key) => {
 };
 
 function Transactions() {
-  const toast = useToast();
+  const modal = useTransactionModal();
   const [period, setPeriod] = useState("/month");
   const [type, setType] = useState("all");
   const [query, setQuery] = useState("");
-  const [editing, setEditing] = useState(null); // { transaction?, type? }
-  const [toDelete, setToDelete] = useState(null);
-  const [deleting, setDeleting] = useState(false);
 
   const { income, expenses, totalIncome, totalExpenses, loading, error, reload } = useTransactions(period);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return [...(type !== "expense" ? income : []), ...(type !== "income" ? expenses : [])]
-      .filter((t) => !q || t.label.toLowerCase().includes(q) || String(t.amount).includes(q))
+      .filter(
+        (t) =>
+          !q ||
+          t.label.toLowerCase().includes(q) ||
+          t.note.toLowerCase().includes(q) ||
+          String(t.amount).includes(q.replace(",", "."))
+      )
       .sort((a, b) => new Date(b.date) - new Date(a.date) || b.id - a.id);
   }, [income, expenses, type, query]);
 
@@ -55,23 +57,13 @@ function Transactions() {
     return [...map.entries()];
   }, [visible]);
 
-  const confirmDelete = async () => {
-    const tx = toDelete;
-    setDeleting(true);
-    try {
-      await api.delete(`/transaction/${tx.type === "income" ? "income" : "expenses"}/${tx.id}`);
-      toast.success("Transaction deleted");
-      setToDelete(null);
-      reload();
-    } catch (err) {
-      toast.error(apiErrorMessage(err));
-    } finally {
-      setDeleting(false);
-    }
-  };
-
   const periodLabel = PERIODS.find((p) => p.value === period)?.label.toLowerCase();
   const hasAny = income.length + expenses.length > 0;
+
+  const handleExport = () => {
+    const slug = periodLabel.replace(/\s+/g, "-");
+    exportTransactionsCsv(visible, `bluetrack-${slug}-${toInputDate()}.csv`);
+  };
 
   return (
     <>
@@ -79,9 +71,14 @@ function Transactions() {
         title="Transactions"
         subtitle="Every income and expense, in one place."
         actions={
-          <button className="btn-primary" onClick={() => setEditing({ type: "expense" })}>
-            <Plus className="h-4 w-4" /> Add transaction
-          </button>
+          <>
+            <button className="btn-secondary" onClick={handleExport} disabled={loading || visible.length === 0}>
+              <Download className="h-4 w-4" /> Export CSV
+            </button>
+            <button className="btn-primary" onClick={() => modal.add()}>
+              <Plus className="h-4 w-4" /> Add transaction <Kbd>N</Kbd>
+            </button>
+          </>
         }
       />
 
@@ -105,18 +102,18 @@ function Transactions() {
 
       <section className="card overflow-clip">
         {/* TOOLBAR */}
-        <div className="flex flex-col gap-3 border-b border-line p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 border-b border-line p-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-wrap gap-2">
             <SegmentedControl options={TYPES} value={type} onChange={setType} size="sm" />
             <SegmentedControl options={PERIODS} value={period} onChange={setPeriod} size="sm" />
           </div>
-          <div className="relative lg:w-64">
+          <div className="relative xl:w-64">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search transactions"
+              placeholder="Search category, note, amount"
               className="input h-9 pl-9 text-sm"
               aria-label="Search transactions"
             />
@@ -142,7 +139,7 @@ function Transactions() {
             title={`No transactions ${period === "/year" ? "yet" : `for ${periodLabel}`}`}
             text="Add an income or an expense to start tracking your budget."
             action={
-              <button className="btn-primary" onClick={() => setEditing({ type: "expense" })}>
+              <button className="btn-primary" onClick={() => modal.add()}>
                 <Plus className="h-4 w-4" /> Add transaction
               </button>
             }
@@ -153,18 +150,12 @@ function Transactions() {
           <div>
             {groups.map(([day, list]) => (
               <div key={day}>
-                <div className="sticky top-14 z-10 flex items-center md:top-0 justify-between border-b border-line bg-canvas/95 px-4 py-2 text-[13px] font-medium text-ink-muted backdrop-blur sm:px-5">
+                <div className="sticky top-14 z-10 flex items-center justify-between border-b border-line bg-canvas/95 px-4 py-2 text-[13px] font-medium text-ink-muted backdrop-blur sm:px-5 md:top-0">
                   <span>{dayLabel(day)}</span>
                 </div>
                 <ul className="divide-y divide-line">
                   {list.map((tx) => (
-                    <TransactionRow
-                      key={`${tx.type}-${tx.id}`}
-                      tx={tx}
-                      showDate={false}
-                      onEdit={(t) => setEditing({ transaction: t })}
-                      onDelete={setToDelete}
-                    />
+                    <TransactionRow key={`${tx.type}-${tx.id}`} tx={tx} showDate={false} />
                   ))}
                 </ul>
               </div>
@@ -172,35 +163,6 @@ function Transactions() {
           </div>
         )}
       </section>
-
-      <TransactionModal
-        open={!!editing}
-        transaction={editing?.transaction || null}
-        defaultType={editing?.type}
-        onClose={() => setEditing(null)}
-        onSaved={reload}
-      />
-
-      <Modal
-        open={!!toDelete}
-        onClose={() => !deleting && setToDelete(null)}
-        title="Delete this transaction?"
-        description={
-          toDelete &&
-          `${toDelete.label} · ${formatCurrency(toDelete.amount)}. This can't be undone.`
-        }
-        footer={
-          <>
-            <button className="btn-secondary" onClick={() => setToDelete(null)} disabled={deleting}>
-              Cancel
-            </button>
-            <button className="btn-danger" onClick={confirmDelete} disabled={deleting}>
-              {deleting && <Spinner />}
-              Delete
-            </button>
-          </>
-        }
-      />
     </>
   );
 }

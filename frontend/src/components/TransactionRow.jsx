@@ -1,13 +1,32 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { Copy, Trash2 } from "lucide-react";
 import { categoryMeta, incomeMeta } from "../lib/categories";
 import { formatCurrency, formatDate } from "../lib/format";
+import { useTransactionModal } from "../context/TransactionModalContext";
 
-function TransactionRow({ tx, onEdit, onDelete, showDate = true }) {
+// Click a row to edit it. Duplicate / delete shortcuts appear on hover (desktop);
+// on mobile they live in the edit dialog.
+function TransactionRow({ tx, showDate = true, actions = true }) {
+  const modal = useTransactionModal();
   const isIncome = tx.type === "income";
   const { icon: Icon, color } = isIncome ? incomeMeta : categoryMeta(tx.label);
+  const details = [isIncome ? "Income" : "Expense", showDate && formatDate(tx.date), tx.note]
+    .filter(Boolean)
+    .join(" · ");
+
+  const stop = (fn) => (e) => {
+    e.stopPropagation();
+    fn(tx);
+  };
 
   return (
-    <li className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-canvas/60 sm:px-5">
+    <li
+      className="group flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors hover:bg-canvas/60 sm:px-5"
+      onClick={() => modal.edit(tx)}
+      onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && modal.edit(tx)}
+      tabIndex={0}
+      role="button"
+      aria-label={`Edit ${tx.label}, ${formatCurrency(tx.amount)}`}
+    >
       <span
         className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
         style={{ backgroundColor: `${color}14`, color }}
@@ -17,10 +36,7 @@ function TransactionRow({ tx, onEdit, onDelete, showDate = true }) {
 
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-medium">{tx.label}</p>
-        <p className="text-[13px] text-ink-muted">
-          {isIncome ? "Income" : "Expense"}
-          {showDate && ` · ${formatDate(tx.date)}`}
-        </p>
+        <p className="truncate text-[13px] text-ink-muted">{details}</p>
       </div>
 
       <p
@@ -32,22 +48,19 @@ function TransactionRow({ tx, onEdit, onDelete, showDate = true }) {
         {formatCurrency(tx.amount)}
       </p>
 
-      {(onEdit || onDelete) && (
-        <div className="flex shrink-0 gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-          {onEdit && (
-            <button className="btn-icon" onClick={() => onEdit(tx)} aria-label={`Edit ${tx.label}`}>
-              <Pencil className="h-4 w-4" />
-            </button>
-          )}
-          {onDelete && (
-            <button
-              className="btn-icon hover:bg-rose-50 hover:text-rose-600"
-              onClick={() => onDelete(tx)}
-              aria-label={`Delete ${tx.label}`}
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          )}
+      {actions && (
+        <div className="hidden shrink-0 gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 sm:flex">
+          <button className="btn-icon" onClick={stop(modal.duplicate)} aria-label={`Duplicate ${tx.label}`} title="Duplicate">
+            <Copy className="h-4 w-4" />
+          </button>
+          <button
+            className="btn-icon hover:bg-rose-50 hover:text-rose-600"
+            onClick={stop(modal.remove)}
+            aria-label={`Delete ${tx.label}`}
+            title="Delete"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
         </div>
       )}
     </li>

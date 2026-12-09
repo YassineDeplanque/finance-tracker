@@ -18,7 +18,7 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        const isAuthCall = error.config?.url?.startsWith("/user");
+        const isAuthCall = ["/user", "/user/login"].includes(error.config?.url);
         if (error.response?.status === 401 && !isAuthCall) {
             localStorage.removeItem("token");
             localStorage.removeItem("user");

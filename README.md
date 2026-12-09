@@ -1,156 +1,156 @@
-# 💰 Finance Tracker SaaS
+# 💰 BlueTrack: Finance Tracker
 
-A full-stack personal finance tracking application built to help users better manage their income and expenses, visualize their financial habits, and improve long-term financial awareness.
+A full-stack personal finance app to track income and expenses, set monthly budgets and understand where your money goes.
 
-This project was initially built for personal use, but evolved into a complete SaaS-style application designed to also help friends and future users gain better control over their finances.
-
-🚀 The application will soon be publicly available.
+It started as a personal tool and grew into a complete SaaS-style application that friends and future users can rely on to keep their finances under control.
 
 ---
 
-## ✨ Purpose of the project
+## ✨ Features
 
-The goal of this project is to:
+### Accounts
+- Sign up and get signed in straight away, with inline form validation
+- Passwords hashed with **Argon2**, **JWT** authentication (1 day)
+- Session kept across page reloads, automatic sign-out when the token expires
+- Settings page: edit your profile, change your password, delete your account and all its data
+- Rate limiting on sign-in and sign-up (10 failed attempts per 15 minutes)
 
-- Track personal income and expenses
-- Understand spending habits through data visualization
-- Provide a simple and intuitive financial dashboard
-- Allow users to report bugs or give feedback directly from the app
-- Build a real-world SaaS project for portfolio and career growth
+### Transactions
+- Add, edit, duplicate and delete income and expenses, with an optional note
+- Undo right after a delete
+- One list grouped by day, with filters (type, period) and search (category, note, amount)
+- Periods: this month, last 3 months, this year, all time
+- Export to CSV (Excel friendly)
+- Press **N** anywhere to add a transaction
 
----
+### Dashboard
+- Balance, income and expenses, with the change compared to the previous period
+- Cash flow chart and spending by category
+- Recent transactions and budget progress
 
-## 🧠 Key Features
+### Budgets
+- Monthly limit per expense category, with progress bars that turn amber at 80% and red when over
+- Overview of the month (spent, left, days left) and the spending that has no budget yet
 
-### 🔐 Authentication System
-- Secure user registration and login
-- Password hashing using **Argon2**
-- Session-based authentication
-- Protected routes
-
-### 💸 Income & Expenses Management
-- Add, edit, and delete income
-- Add, edit, and delete expenses
-- Categorization of expenses (Food, Transport, Rent, etc.)
-- Date-based tracking
-
-### 📊 Data Visualization
-- Interactive charts using **Chart.js**
-- Line chart for income vs expenses evolution
-- Doughnut chart for expense distribution by category
-- Bar chart for financial summary (income vs expenses)
-
-### 📬 Feedback System
-- Built-in contact form
-- Email sending using **EmailJS**
-- Users can report bugs or suggest improvements directly from the app
+### Feedback
+- Built-in form to report a bug or suggest an idea, sent with **EmailJS**
 
 ---
 
-## 🛠 Tech Stack
+## 🛠 Tech stack
 
-### Frontend
-- React.js
-- React Router
-- Axios
-- Chart.js
-- Tailwind CSS
+| Frontend | Backend | Data |
+| --- | --- | --- |
+| React 19, React Router | Node.js, Express 5 | MySQL 8 |
+| Tailwind CSS, Inter, Lucide icons | JWT, Argon2 | mysql2 |
+| Chart.js | express-rate-limit | |
+| Axios, EmailJS | | |
 
-### Backend
-- Node.js
-- Express.js
-- MySQL
-- express-session
-
-### Security
-- Argon2 password hashing
-- Session authentication
-
-### Services
-- EmailJS (contact & feedback system)
-
----
-
-## 📦 Architecture
-Frontend (React)
-↓
-REST API (Express)
-↓
-MySQL Database
-
-
----
-
-## 📊 Main Dashboard
-
-The dashboard provides a complete overview of personal finances:
-
-- Income vs expenses evolution over time
-- Expense breakdown by category
-- Total financial summary (income vs expenses)
-- Dynamic filtering (month / 3 months / year)
-
----
-
-## 🚀 Future Improvements
-
-Planned features:
-
-- Budget planning per category
-- Recurring transactions
-- Export data (CSV / PDF)
-- Mobile responsive improvements
-- Dark/light mode enhancements
-- Deployment on cloud (Vercel / Railway / Render)
-- Multi-currency support
-
----
-
-## 🧪 Getting Started (Local Setup)
-
-### 1. Clone the repository
-```bash
-git clone https://github.com/your-username/finance-tracker.git
 ```
-2. Backend setup
+Frontend (React)  →  REST API (Express)  →  MySQL
+```
+
+---
+
+## 🧪 Local setup
+
+### 1. Database (MySQL in Docker)
+
+From the repository root, once `backend/.env` exists (step 2):
+
+```bash
+docker run -d --name finance-mysql --restart unless-stopped \
+  -p 127.0.0.1:3306:3306 \
+  -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
+  -e MYSQL_DATABASE=finance -e MYSQL_USER=finance \
+  -e MYSQL_PASSWORD="$(grep ^DB_PASS= backend/.env | cut -d= -f2)" \
+  -v finance-mysql-data:/var/lib/mysql \
+  -v "$PWD/backend/finance.sql":/docker-entrypoint-initdb.d/finance.sql:ro \
+  mysql:8.4
+```
+
+`backend/finance.sql` creates the tables (`user`, `income`, `expenses`, `budget`) with a few sample rows.
+
+**Existing database?** Apply the migrations in `backend/migrations/` in order. For example, `001_decimal_notes_budgets.sql` switches amounts to `DECIMAL`, adds notes and creates the `budget` table.
+
+### 2. Backend
+
 ```bash
 cd backend
 npm install
 ```
 
-Create a .env file:
+Create `backend/.env`:
+
 ```bash
-DB_HOST=...
-DB_USER=...
-DB_PASS=...
-DB_NAME=...
-SESSION_SECRET=...
+PORT=5000
+CLIENT_URL=http://localhost:3000   # exact origin of the frontend (CORS)
+
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_USER=finance
+DB_PASS=change-me
+DB_NAME=finance
+DB_SSL=false                       # true for most hosted databases
+
+JWT_SECRET=a-long-random-string    # e.g. openssl rand -hex 32
+SESSION_SECRET=a-long-random-string
 ```
-Run backend:
+
+Run it:
+
 ```bash
 npm run dev
 ```
 
-3. Frontend setup
+### 3. Frontend
+
 ```bash
 cd frontend
 npm install
+```
+
+Create `frontend/.env`:
+
+```bash
+REACT_APP_API_URL=http://localhost:5000
+
+# Optional: feedback form (https://dashboard.emailjs.com)
+REACT_APP_EMAILJS_SERVICE_ID=
+REACT_APP_EMAILJS_TEMPLATE_ID=
+REACT_APP_EMAILJS_PUBLIC_KEY=
+```
+
+The feedback form sends `message`, `topic` and `user_email`: use `{{message}}`, `{{topic}}` and `{{user_email}}` in the EmailJS template.
+
+Run it, then open **http://localhost:3000** (not 127.0.0.1, or CORS will block the API):
+
+```bash
 npm start
 ```
 
-👤 Author
+---
 
-Yassine Deplanque
+## 🚀 Deployment notes
 
-Built as a portfolio project
-Focused on full-stack development and SaaS architecture
-Goal: evolve into production-ready financial tools
-📌 Status
+- Set `CLIENT_URL` to the deployed frontend URL and `REACT_APP_API_URL` to the deployed API URL.
+- Set `DB_SSL=true` if the database provider requires SSL.
+- Use long random values for `JWT_SECRET` and `SESSION_SECRET`.
+- `app.set("trust proxy", 1)` is enabled so rate limiting sees the real client IP behind one proxy.
 
-In active development
-Soon publicly available
-Portfolio project (largest project to date)
+---
 
-⭐ If you like this project
+## 🗺 Roadmap
 
-Feel free to star ⭐ the repository and follow my journey as I continue building SaaS products and improving my full-stack engineering skills.
+- Recurring transactions
+- Multi-currency support
+- Dark mode
+- PDF export
+
+---
+
+## 👤 Author
+
+**Yassine Deplanque**, portfolio project focused on full-stack development and SaaS architecture.
+
+⭐ If you like this project, feel free to star the repository.

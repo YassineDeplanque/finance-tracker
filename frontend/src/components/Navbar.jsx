@@ -1,11 +1,12 @@
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, ArrowLeftRight, MessageSquare, LogOut } from "lucide-react";
+import { Link, NavLink } from "react-router-dom";
+import { LayoutDashboard, ArrowLeftRight, MessageSquare, LogOut, Target, Settings } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { Logo } from "./ui";
 
 export const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/transactions", label: "Transactions", icon: ArrowLeftRight },
+  { to: "/budgets", label: "Budgets", icon: Target },
   { to: "/contact", label: "Feedback", icon: MessageSquare },
 ];
 
@@ -23,13 +24,10 @@ function Avatar({ user, className = "h-9 w-9 text-sm" }) {
   );
 }
 
+// ProtectedRoutes sends the user to the home page once signed out.
 function useLogout() {
   const { logout } = useAuth();
-  const navigate = useNavigate();
-  return () => {
-    logout();
-    navigate("/", { replace: true });
-  };
+  return logout;
 }
 
 // Desktop sidebar
@@ -61,13 +59,26 @@ export function Sidebar() {
         ))}
       </nav>
 
-      <div className="border-t border-line p-3">
+      <div className="space-y-1 border-t border-line p-3">
+        <NavLink
+          to="/settings"
+          className={({ isActive }) =>
+            `flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${
+              isActive ? "bg-brand-50 text-brand-700" : "text-ink-soft hover:bg-canvas hover:text-ink"
+            }`
+          }
+        >
+          <Settings className="h-[18px] w-[18px]" />
+          Settings
+        </NavLink>
         <div className="flex items-center gap-3 rounded-xl px-2 py-2">
-          <Avatar user={user} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{fullName || "My account"}</p>
-            <p className="truncate text-xs text-ink-muted">{user?.email}</p>
-          </div>
+          <Link to="/settings" className="flex min-w-0 flex-1 items-center gap-3" title="Account settings">
+            <Avatar user={user} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">{fullName || "My account"}</p>
+              <p className="truncate text-xs text-ink-muted">{user?.email}</p>
+            </div>
+          </Link>
           <button onClick={handleLogout} className="btn-icon" aria-label="Sign out" title="Sign out">
             <LogOut className="h-[18px] w-[18px]" />
           </button>
@@ -89,14 +100,16 @@ export function MobileNav() {
           <Logo />
         </Link>
         <div className="flex items-center gap-1">
-          <Avatar user={user} className="h-8 w-8 text-xs" />
+          <Link to="/settings" aria-label="Account settings">
+            <Avatar user={user} className="h-8 w-8 text-xs" />
+          </Link>
           <button onClick={handleLogout} className="btn-icon" aria-label="Sign out">
             <LogOut className="h-[18px] w-[18px]" />
           </button>
         </div>
       </header>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}

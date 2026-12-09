@@ -1,24 +1,37 @@
 import { useEffect, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
-import api, { apiErrorMessage } from "../api/axios";
+import { ArrowDownLeft, ArrowUpRight, Copy, Trash2 } from "lucide-react";
+import { apiErrorMessage } from "../api/axios";
 import { useToast } from "../context/ToastContext";
 import { EXPENSE_CATEGORIES, categoryMeta } from "../lib/categories";
 import { toInputDate } from "../lib/format";
+import { saveTransaction } from "../lib/transactionApi";
+import { notifyTransactionsChanged } from "../lib/useTransactions";
 import { Field, Modal, SegmentedControl, Spinner } from "./ui";
 
 const INCOME_SUGGESTIONS = ["Salary", "Freelance", "Refund", "Gift", "Investments"];
+const NOTE_MAX = 255;
 
-const emptyForm = (type) => ({ type, amount: "", label: "", date: toInputDate() });
+// amounts can come back with float noise from old data: show them as "36,90"
+const amountText = (n) => Number(n).toFixed(2).replace(".", ",");
+
+const formFrom = (tx, keepDate) => ({
+  type: tx.type,
+  amount: amountText(tx.amount),
+  label: tx.label,
+  note: tx.note || "",
+  date: keepDate ? toInputDate(tx.date) : toInputDate(),
+});
 
 /**
- * Add or edit a transaction.
- * - transaction = null  -> create (defaultType picks income or expense)
- * - transaction = {...} -> edit that income / expense
+ * Add, edit or duplicate a transaction.
+ * - transaction: edit that income / expense
+ * - template:    create a new one prefilled from it, dated today
+ * - neither:     empty form (defaultType picks income or expense)
  */
-function TransactionModal({ open, onClose, onSaved, transaction = null, defaultType = "expense" }) {
+function TransactionModal({ open, onClose, transaction = null, template = null, defaultType = "expense", onDelete, onDuplicate }) {
   const toast = useToast();
   const editing = !!transaction;
-  const [form, setForm] = useState(emptyForm(defaultType));
+  const [form, setForm] = useState(() => ({ type: defaultType, amount: "", label: "", note: "", date: toInputDate() }));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
@@ -26,25 +39,17 @@ function TransactionModal({ open, onClose, onSaved, transaction = null, defaultT
     if (!open) return;
     setErrors({});
     setSaving(false);
-    setForm(
-      transaction
-        ? {
-            type: transaction.type,
-            // amounts are stored as FLOAT: 36.9 comes back as 36.900001525878906
-            amount: Number(transaction.amount).toFixed(2).replace(".", ","),
-            label: transaction.label,
-            date: toInputDate(transaction.date),
-          }
-        : emptyForm(defaultType)
-    );
-  }, [open, transaction, defaultType]);
+    if (transaction) setForm(formFrom(transaction, true));
+    else if (template) setForm(formFrom(template, false));
+    else setForm({ type: defaultType || "expense", amount: "", label: "", note: "", date: toInputDate() });
+  }, [open, transaction, template, defaultType]);
 
   const isIncome = form.type === "income";
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const amount = parseFloat(String(form.amount).replace(",", "."));
+    const amount = parseFloat(String(form.amount).replace(/\s/g, "").replace(",", "."));
     const found = {};
     if (!amount || amount <= 0) found.amount = "Enter an amount greater than 0.";
     if (!form.label.trim()) found.label = isIncome ? "Where does this money come from?" : "Pick a category.";
@@ -52,20 +57,14 @@ function TransactionModal({ open, onClose, onSaved, transaction = null, defaultT
     setErrors(found);
     if (Object.keys(found).length) return;
 
-    const resource = isIncome ? "income" : "expenses";
-    const body = isIncome
-      ? { amount, source: form.label.trim(), date: form.date }
-      : { amount, category: form.label, date: form.date };
-
     setSaving(true);
     try {
-      if (editing) {
-        await api.put(`/transaction/${resource}/${transaction.id}`, body);
-      } else {
-        await api.post(`/transaction/${resource}`, body);
-      }
+      await saveTransaction(
+        { type: form.type, amount, label: form.label.trim(), date: form.date, note: form.note.trim() },
+        editing ? transaction.id : null
+      );
       toast.success(editing ? "Transaction updated" : isIncome ? "Income added" : "Expense added");
-      onSaved?.();
+      notifyTransactionsChanged();
       onClose();
     } catch (err) {
       toast.error(apiErrorMessage(err));
@@ -77,15 +76,41 @@ function TransactionModal({ open, onClose, onSaved, transaction = null, defaultT
     <Modal
       open={open}
       onClose={onClose}
-      title={editing ? "Edit transaction" : "New transaction"}
+      title={editing ? "Edit transaction" : template ? "Duplicate transaction" : "New transaction"}
       footer={
         <>
+          {editing && (
+            <div className="mr-auto flex gap-1">
+              {onDelete && (
+                <button
+                  type="button"
+                  className="btn-icon hover:bg-rose-50 hover:text-rose-600"
+                  onClick={() => onDelete(transaction)}
+                  aria-label="Delete"
+                  title="Delete"
+                >
+                  <Trash2 className="h-[18px] w-[18px]" />
+                </button>
+              )}
+              {onDuplicate && (
+                <button
+                  type="button"
+                  className="btn-icon"
+                  onClick={() => onDuplicate(transaction)}
+                  aria-label="Duplicate"
+                  title="Duplicate"
+                >
+                  <Copy className="h-[18px] w-[18px]" />
+                </button>
+              )}
+            </div>
+          )}
           <button type="button" className="btn-secondary" onClick={onClose}>
             Cancel
           </button>
           <button type="submit" form="transaction-form" className="btn-primary" disabled={saving}>
             {saving && <Spinner />}
-            {editing ? "Save changes" : "Add transaction"}
+            {editing ? "Save" : "Add transaction"}
           </button>
         </>
       }
@@ -172,15 +197,27 @@ function TransactionModal({ open, onClose, onSaved, transaction = null, defaultT
           </Field>
         )}
 
-        <Field label="Date" htmlFor="tx-date" error={errors.date}>
-          <input
-            id="tx-date"
-            type="date"
-            value={form.date}
-            onChange={set("date")}
-            className={`input ${errors.date ? "input-error" : ""}`}
-          />
-        </Field>
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,180px)_1fr]">
+          <Field label="Date" htmlFor="tx-date" error={errors.date}>
+            <input
+              id="tx-date"
+              type="date"
+              value={form.date}
+              onChange={set("date")}
+              className={`input ${errors.date ? "input-error" : ""}`}
+            />
+          </Field>
+          <Field label="Note" htmlFor="tx-note">
+            <input
+              id="tx-note"
+              value={form.note}
+              maxLength={NOTE_MAX}
+              onChange={set("note")}
+              placeholder="Optional"
+              className="input"
+            />
+          </Field>
+        </div>
       </form>
     </Modal>
   );

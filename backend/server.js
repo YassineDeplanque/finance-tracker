@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import session from 'express-session';
 import transactionRoutes from './routes/transactionRoutes.js';
 import userRoutes from './routes/userRoutes.js';
+import budgetRoutes from './routes/budgetRoutes.js';
 
 dotenv.config();
 
@@ -39,16 +40,9 @@ app.use(session({
     }
 }));
 
-/* debugging temporaire */
-app.get("/debug", (req, res) => {
-    res.json({
-        session: req.session,
-        cookie: req.headers.cookie || null
-    });
-});
-
 app.use('/transaction', transactionRoutes);
 app.use('/user', userRoutes);
+app.use('/budget', budgetRoutes);
 
 app.listen(port, () => {
     console.log("Server running on port ", port);
