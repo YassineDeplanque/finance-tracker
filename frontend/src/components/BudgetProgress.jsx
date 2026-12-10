@@ -25,7 +25,7 @@ function BudgetProgress({ category, amount, spent, compact = false }) {
               <span className="font-medium text-ink">{formatCurrency(spent)}</span> / {formatCurrency(amount)}
             </p>
           </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#eceef2]">
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-track">
             <div
               className={`h-full rounded-full transition-[width] duration-500 ${bar}`}
               style={{ width: `${Math.min(ratio, 1) * 100}%` }}

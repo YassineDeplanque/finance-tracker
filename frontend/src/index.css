@@ -3,6 +3,59 @@
 @tailwind utilities;
 
 @layer base {
+  /* Theme colors as "r g b" (see tailwind.config.js). Dark mode: class "dark" on <html>, set by src/theme.js. */
+  :root {
+    --ink: 11 13 18;
+    --ink-soft: 63 68 81;
+    --ink-muted: 107 113 128;
+    --ink-faint: 154 160 173;
+    --canvas: 246 247 249;
+    --line: 231 233 238;
+    --surface: 255 255 255;
+    --track: 236 238 242;
+    --brand-50: 238 244 255;
+    --brand-100: 219 230 254;
+    --brand-200: 191 211 254;
+    --emerald-50: 236 253 245;
+    --emerald-100: 209 250 229;
+    --emerald-200: 167 243 208;
+    --rose-50: 255 241 242;
+    --rose-100: 255 228 230;
+    --rose-200: 254 205 211;
+    --amber-50: 255 251 235;
+    --amber-100: 254 243 199;
+    --amber-200: 253 230 138;
+    --purple-50: 250 245 255;
+    --purple-100: 243 232 255;
+    --purple-200: 233 213 255;
+  }
+
+  .dark {
+    --ink: 236 238 242;
+    --ink-soft: 195 199 208;
+    --ink-muted: 146 152 166;
+    --ink-faint: 107 113 128;
+    --canvas: 15 17 21;
+    --line: 42 46 56;
+    --surface: 23 26 33;
+    --track: 37 41 50;
+    --brand-50: 27 36 70;
+    --brand-100: 35 47 95;
+    --brand-200: 52 70 140;
+    --emerald-50: 13 47 36;
+    --emerald-100: 16 64 48;
+    --emerald-200: 22 101 75;
+    --rose-50: 59 20 28;
+    --rose-100: 76 26 36;
+    --rose-200: 110 37 52;
+    --amber-50: 54 40 12;
+    --amber-100: 70 52 14;
+    --amber-200: 110 80 20;
+    --purple-50: 44 24 66;
+    --purple-100: 58 32 88;
+    --purple-200: 88 50 130;
+  }
+
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -14,7 +67,7 @@
   }
 
   :focus-visible {
-    @apply outline-none ring-2 ring-brand-500/40 ring-offset-1;
+    @apply outline-none ring-2 ring-brand-500/40 ring-offset-1 ring-offset-canvas;
   }
 
   input[type="date"]::-webkit-calendar-picker-indicator {
@@ -25,7 +78,7 @@
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-line bg-white shadow-card;
+    @apply rounded-2xl border border-line bg-surface shadow-card;
   }
 
   .btn {
@@ -36,7 +89,7 @@
     @apply btn bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800;
   }
   .btn-secondary {
-    @apply btn border border-line bg-white text-ink hover:bg-canvas;
+    @apply btn border border-line bg-surface text-ink hover:bg-canvas;
   }
   .btn-ghost {
     @apply btn text-ink-soft hover:bg-canvas hover:text-ink;
@@ -53,7 +106,7 @@
     @apply mb-1.5 block text-sm font-medium text-ink-soft;
   }
   .input {
-    @apply block h-11 w-full rounded-xl border border-line bg-white px-3.5 text-[15px] text-ink
+    @apply block h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-[15px] text-ink
       placeholder:text-ink-faint transition-shadow
       focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10;
   }
@@ -61,3 +114,23 @@
     @apply border-rose-400 focus:border-rose-500 focus:ring-rose-500/10;
   }
 }
+
+/* Dark mode: strong text colors made lighter so they stay readable on dark tints. */
+.dark .text-brand-600,
+.dark .hover\:text-brand-600:hover { color: #7ea2fb; }
+.dark .text-brand-700,
+.dark .hover\:text-brand-700:hover { color: #93b4fd; }
+.dark .text-brand-800 { color: #bfd3fe; }
+.dark .text-emerald-600 { color: #34d399; }
+.dark .text-emerald-700 { color: #6ee7b7; }
+.dark .text-emerald-700\/80 { color: rgb(110 231 183 / 0.8); }
+.dark .text-emerald-800 { color: #a7f3d0; }
+.dark .text-rose-600,
+.dark .hover\:text-rose-600:hover { color: #fb7185; }
+.dark .text-rose-700 { color: #fda4af; }
+.dark .text-rose-700\/80 { color: rgb(253 164 175 / 0.8); }
+.dark .text-amber-600 { color: #fbbf24; }
+.dark .text-amber-700 { color: #fcd34d; }
+.dark .text-purple-600 { color: #c084fc; }
+.dark .shadow-card { box-shadow: 0 1px 2px rgb(0 0 0 / 0.3); }
+.dark .shadow-pop { box-shadow: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(var(--line)); }

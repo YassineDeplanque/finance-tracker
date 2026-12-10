@@ -34,6 +34,7 @@ import TransactionRow from "../components/TransactionRow";
 import BudgetProgress from "../components/BudgetProgress";
 import SubscriptionsCard from "../components/SubscriptionsCard";
 import ForecastCard from "../components/ForecastCard";
+import { chartColors, useTheme } from "../theme";
 import { isSubscription } from "../lib/recurring";
 import { EmptyState, Kbd, PageHeader, SegmentedControl, Skeleton } from "../components/ui";
 import { t as tr, locale } from "../i18n";
@@ -133,8 +134,7 @@ function StatCard({ label, value, icon: Icon, tone, loading, sub, className = ""
   );
 }
 
-const tooltip = {
-  backgroundColor: "#0b0d12",
+const tooltipBase = {
   padding: 10,
   cornerRadius: 8,
   titleFont: { family: "Inter Variable", weight: "600" },
@@ -142,7 +142,11 @@ const tooltip = {
   boxPadding: 4,
 };
 
+const tooltipFor = (c) => ({ ...tooltipBase, backgroundColor: c.tooltip });
+
 function Dashboard() {
+  useTheme(); // charts redraw with the theme's colors
+  const colors = chartColors();
   const { user } = useAuth();
   const modal = useTransactionModal();
   const [period, setPeriod] = useState("/month");
@@ -337,7 +341,7 @@ function Dashboard() {
                       plugins: {
                         legend: { display: false },
                         tooltip: {
-                          ...tooltip,
+                          ...tooltipFor(colors),
                           filter: (c) => c.raw > 0,
                           callbacks: { label: (c) => ` ${c.dataset.label}: ${formatCurrency(c.raw)}` },
                         },
@@ -347,14 +351,14 @@ function Dashboard() {
                           stacked: true,
                           grid: { display: false },
                           border: { display: false },
-                          ticks: { color: "#9aa0ad", font: { size: 11 }, maxRotation: 0, autoSkipPadding: 8 },
+                          ticks: { color: colors.tick, font: { size: 11 }, maxRotation: 0, autoSkipPadding: 8 },
                         },
                         y: {
                           stacked: true,
                           beginAtZero: true,
                           border: { display: false },
-                          grid: { color: "#eef0f3" },
-                          ticks: { color: "#9aa0ad", font: { size: 11 }, maxTicksLimit: 5, callback: (v) => formatCompactCurrency(v) },
+                          grid: { color: colors.grid },
+                          ticks: { color: colors.tick, font: { size: 11 }, maxTicksLimit: 5, callback: (v) => formatCompactCurrency(v) },
                         },
                       },
                     }}
@@ -381,7 +385,7 @@ function Dashboard() {
                             data: categories.map((c) => c.amount),
                             backgroundColor: categories.map((c) => c.color),
                             borderWidth: 2,
-                            borderColor: "#fff",
+                            borderColor: colors.surface,
                             hoverOffset: 4,
                           },
                         ],
@@ -390,7 +394,7 @@ function Dashboard() {
                         cutout: "72%",
                         plugins: {
                           legend: { display: false },
-                          tooltip: { ...tooltip, callbacks: { label: (c) => ` ${formatCurrency(c.raw)}` } },
+                          tooltip: { ...tooltipFor(colors), callbacks: { label: (c) => ` ${formatCurrency(c.raw)}` } },
                         },
                       }}
                     />

@@ -6,6 +6,7 @@ import RecoveryKeyCard from "../components/RecoveryKeyCard";
 import api, { apiErrorMessage } from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { setThemeChoice, useTheme } from "../theme";
 import { Field, Modal, PageHeader, PasswordInput, SegmentedControl, Spinner } from "../components/ui";
 import { LANGUAGES, setLang, t, useLang } from "../i18n";
 
@@ -256,7 +257,7 @@ function DeleteAccount() {
 
   return (
     <>
-      <button type="button" className="btn border border-rose-200 bg-white text-rose-600 hover:bg-rose-50" onClick={() => setOpen(true)}>
+      <button type="button" className="btn border border-rose-200 bg-surface text-rose-600 hover:bg-rose-50" onClick={() => setOpen(true)}>
         {t("Delete my account")}
       </button>
 
@@ -294,6 +295,7 @@ function DeleteAccount() {
 function Settings() {
   const { user } = useAuth();
   const lang = useLang();
+  const { choice: themeChoice } = useTheme();
   return (
     <>
       <PageHeader title={t("Settings")} subtitle={t("Manage your account, security and import rules.")} />
@@ -306,6 +308,17 @@ function Settings() {
             value={lang}
             onChange={setLang}
             options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))}
+          />
+        </Section>
+        <Section title={t("Appearance")} description={t("Automatic follows your phone or computer: dark when it is in dark mode.")}>
+          <SegmentedControl
+            value={themeChoice}
+            onChange={setThemeChoice}
+            options={[
+              { value: "system", label: t("Automatic") },
+              { value: "light", label: t("Light") },
+              { value: "dark", label: t("Dark") },
+            ]}
           />
         </Section>
         <Section title={t("Password")} description={t("Use a long password you don't use anywhere else.")}>

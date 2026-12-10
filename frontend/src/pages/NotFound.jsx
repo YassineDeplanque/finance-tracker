@@ -13,7 +13,7 @@ function NotFound() {
         <Logo />
       </Link>
       <div className="flex flex-1 flex-col items-center justify-center text-center">
-        <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white text-brand-600 shadow-card">
+        <span className="grid h-14 w-14 place-items-center rounded-2xl bg-surface text-brand-600 shadow-card">
           <Compass className="h-7 w-7" />
         </span>
         <p className="mt-6 text-sm font-semibold text-brand-600">{t("Error 404")}</p>

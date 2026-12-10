@@ -8,6 +8,7 @@ import { categoryMeta, categoryName } from "../lib/categories";
 import { formatCompactCurrency, formatCurrency, toInputDate } from "../lib/format";
 import { isSubscription, todayDay } from "../lib/recurring";
 import { monthLabel, monthName, shiftMonth } from "../lib/insights";
+import { chartColors, useTheme } from "../theme";
 import TransactionRow from "../components/TransactionRow";
 import { EmptyState, PageHeader, Skeleton } from "../components/ui";
 import { t as tr } from "../i18n";
@@ -41,6 +42,8 @@ function Figure({ label, value, previous, higherIsGood, tone = "" }) {
 }
 
 function Recap() {
+  useTheme(); // charts redraw with the theme's colors
+  const colors = chartColors();
   const insights = useInsights();
   const [params, setParams] = useSearchParams();
   const current = todayDay().slice(0, 7);
@@ -264,15 +267,15 @@ function Recap() {
                   interaction: { mode: "index", intersect: false },
                   plugins: {
                     legend: { display: false },
-                    tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${formatCurrency(c.raw)}` } },
+                    tooltip: { backgroundColor: colors.tooltip, callbacks: { label: (c) => ` ${c.dataset.label}: ${formatCurrency(c.raw)}` } },
                   },
                   scales: {
-                    x: { grid: { display: false }, border: { display: false }, ticks: { color: "#9aa0ad", font: { size: 11 } } },
+                    x: { grid: { display: false }, border: { display: false }, ticks: { color: colors.tick, font: { size: 11 } } },
                     y: {
                       beginAtZero: true,
                       border: { display: false },
-                      grid: { color: "#eef0f3" },
-                      ticks: { color: "#9aa0ad", font: { size: 11 }, maxTicksLimit: 5, callback: (v) => formatCompactCurrency(v) },
+                      grid: { color: colors.grid },
+                      ticks: { color: colors.tick, font: { size: 11 }, maxTicksLimit: 5, callback: (v) => formatCompactCurrency(v) },
                     },
                   },
                 }}

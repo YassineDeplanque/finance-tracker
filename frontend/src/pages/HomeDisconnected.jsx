@@ -93,7 +93,7 @@ function HomeDisconnected() {
   const { user } = useAuth();
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-surface">
       <NavbarDisconnected />
 
       {/* HERO */}
@@ -101,7 +101,7 @@ function HomeDisconnected() {
         <div
           className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[520px] opacity-60"
           style={{
-            backgroundImage: "radial-gradient(circle at 1px 1px, #d9dde5 1px, transparent 0)",
+            backgroundImage: "radial-gradient(circle at 1px 1px, rgb(var(--line)) 1px, transparent 0)",
             backgroundSize: "24px 24px",
             maskImage: "linear-gradient(to bottom, black, transparent)",
             WebkitMaskImage: "linear-gradient(to bottom, black, transparent)",
@@ -109,7 +109,7 @@ function HomeDisconnected() {
         />
         <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-4 pb-20 pt-14 sm:px-6 md:pt-20 lg:grid-cols-2 lg:gap-10 lg:pb-28">
           <div className="text-center lg:text-left">
-            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-ink-soft shadow-card">
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-soft shadow-card">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               {t("Free personal finance tracker")}
             </span>
@@ -174,7 +174,7 @@ function HomeDisconnected() {
       {/* CTA */}
       {!user && (
         <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <div className="relative overflow-hidden rounded-3xl bg-ink px-8 py-14 text-center sm:px-16">
+          <div className="relative overflow-hidden rounded-3xl bg-night px-8 py-14 text-center sm:px-16">
             <div className="pointer-events-none absolute -left-20 -top-20 h-72 w-72 rounded-full bg-brand-600/40 blur-3xl" />
             <div className="pointer-events-none absolute -bottom-24 -right-16 h-72 w-72 rounded-full bg-brand-400/30 blur-3xl" />
             <h2 className="relative text-3xl font-semibold tracking-tight text-white sm:text-4xl">
@@ -183,7 +183,7 @@ function HomeDisconnected() {
             <p className="relative mx-auto mt-4 max-w-md text-white/70">
               {t("Create your account and add your first transaction in less than a minute.")}
             </p>
-            <Link to="/signup" className="btn relative mt-8 h-12 bg-white px-6 text-[15px] text-ink hover:bg-white/90">
+            <Link to="/signup" className="btn relative mt-8 h-12 bg-white px-6 text-[15px] text-night hover:bg-white/90">
               {t("Get started for free")}
               <ArrowRight className="h-4 w-4" />
             </Link>

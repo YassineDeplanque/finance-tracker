@@ -626,5 +626,11 @@
   "{n}% vs previous month": "{n} % par rapport au mois précédent",
   "{saved} of {target}": "{saved} sur {target}",
   "{spent} of {budget}, {left} left.": "{spent} sur {budget}, il reste {left}.",
-  "{spent} spent of {budget} this month.": "{spent} dépensés sur {budget} ce mois-ci."
+  "{spent} spent of {budget} this month.": "{spent} dépensés sur {budget} ce mois-ci.",
+  "Dark mode": "Mode sombre",
+  "Appearance": "Apparence",
+  "Automatic follows your phone or computer: dark when it is in dark mode.": "Automatique suit votre téléphone ou ordinateur : sombre quand il est en mode sombre.",
+  "Automatic": "Automatique",
+  "Light": "Clair",
+  "Dark": "Sombre"
 }

@@ -86,7 +86,7 @@ export function Kbd({ children }) {
 export function SegmentedControl({ options, value, onChange, size = "md" }) {
   const pad = size === "sm" ? "h-8 px-2.5 text-[13px]" : "h-9 px-2.5 text-[13px] sm:px-3 sm:text-sm";
   return (
-    <div className="inline-flex min-w-0 max-w-full overflow-x-auto rounded-xl bg-[#eceef2] p-1 [scrollbar-width:none]" role="tablist">
+    <div className="inline-flex min-w-0 max-w-full overflow-x-auto rounded-xl bg-track p-1 [scrollbar-width:none]" role="tablist">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -97,7 +97,7 @@ export function SegmentedControl({ options, value, onChange, size = "md" }) {
             aria-selected={active}
             onClick={() => onChange(o.value)}
             className={`${pad} inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg font-medium transition-all ${
-              active ? "bg-white text-ink shadow-card" : "text-ink-muted hover:text-ink"
+              active ? "bg-surface text-ink shadow-card" : "text-ink-muted hover:text-ink"
             }`}
           >
             {o.icon}
@@ -128,12 +128,12 @@ export function Modal({ open, onClose, title, description, children, footer, siz
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-      <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px] animate-fade-in" onClick={onClose} />
+      <div className="absolute inset-0 bg-night/50 backdrop-blur-[2px] animate-fade-in" onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`relative flex max-h-[92dvh] w-full ${size} flex-col rounded-t-3xl bg-white shadow-pop animate-slide-up sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl`}
+        className={`relative flex max-h-[92dvh] w-full ${size} flex-col rounded-t-3xl bg-surface shadow-pop animate-slide-up sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl`}
       >
         <div className="flex shrink-0 items-start justify-between gap-4 px-6 pt-6">
           <div>
@@ -173,7 +173,7 @@ export function EmptyState({ icon: Icon, title, text, action }) {
 }
 
 export function Skeleton({ className = "" }) {
-  return <div className={`animate-pulse rounded-lg bg-[#eceef2] ${className}`} />;
+  return <div className={`animate-pulse rounded-lg bg-track ${className}`} />;
 }
 
 export function PageHeader({ title, subtitle, actions }) {

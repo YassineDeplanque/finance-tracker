@@ -55,7 +55,7 @@ function AlertsBell({ align = "left" }) {
 
       {open && (
         <div
-          className={`fixed inset-x-3 top-16 z-50 overflow-hidden rounded-2xl border border-line bg-white shadow-pop sm:absolute sm:inset-x-auto sm:top-11 sm:w-96 ${
+          className={`fixed inset-x-3 top-16 z-50 overflow-hidden rounded-2xl border border-line bg-surface shadow-pop sm:absolute sm:inset-x-auto sm:top-11 sm:w-96 ${
             align === "left" ? "sm:left-0" : "sm:right-0"
           }`}
         >

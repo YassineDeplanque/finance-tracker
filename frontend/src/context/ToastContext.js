@@ -41,7 +41,7 @@ export function ToastProvider({ children }) {
         {toasts.map((item) => (
           <div
             key={item.id}
-            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xl bg-ink px-4 py-3 text-sm text-white shadow-pop animate-slide-up"
+            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xl bg-night px-4 py-3 text-sm text-white shadow-pop dark:bg-[#2a2f3a] animate-slide-up"
           >
             {item.type === "error" ? (
               <AlertCircle className="h-[18px] w-[18px] shrink-0 text-rose-400" />
@@ -56,7 +56,7 @@ export function ToastProvider({ children }) {
                   dismiss(item.id);
                   item.action.onClick();
                 }}
-                className="rounded-md px-2 py-1 font-semibold text-brand-300 hover:bg-white/10 hover:text-brand-200"
+                className="rounded-md px-2 py-1 font-semibold text-brand-300 hover:bg-white/10 hover:text-white"
               >
                 {item.action.label}
               </button>

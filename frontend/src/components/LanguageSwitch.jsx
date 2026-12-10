@@ -36,7 +36,7 @@ function LanguageSwitch({ align = "right", className = "" }) {
       {open && (
         <div
           role="menu"
-          className={`absolute top-full z-50 mt-1 w-40 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-pop animate-fade-in ${
+          className={`absolute top-full z-50 mt-1 w-40 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-pop animate-fade-in ${
             align === "left" ? "left-0" : "right-0"
           }`}
         >

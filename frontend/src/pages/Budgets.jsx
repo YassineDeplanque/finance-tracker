@@ -219,7 +219,7 @@ function Budgets() {
                   : tr("{amount} over your budgets", { amount: formatCurrency(totalSpent - totalBudget) })}
               </p>
             </div>
-            <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[#eceef2]">
+            <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-track">
               <div className={`h-full rounded-full ${overall.bar}`} style={{ width: `${Math.min(overall.ratio, 1) * 100}%` }} />
             </div>
           </section>
@@ -252,7 +252,7 @@ function Budgets() {
                       type="button"
                       disabled={!canBudget}
                       onClick={() => setModal({ preset: category })}
-                      className="inline-flex items-center gap-2 rounded-full border border-line bg-white py-1.5 pl-2 pr-3 text-sm shadow-card transition-colors enabled:hover:border-brand-300 enabled:hover:bg-brand-50 disabled:cursor-default"
+                      className="inline-flex items-center gap-2 rounded-full border border-line bg-surface py-1.5 pl-2 pr-3 text-sm shadow-card transition-colors enabled:hover:border-brand-300 enabled:hover:bg-brand-50 disabled:cursor-default"
                       title={canBudget ? tr("Set a budget for {category}", { category: categoryName(category) }) : undefined}
                     >
                       <Icon className="h-4 w-4" style={{ color }} />

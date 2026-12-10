@@ -41,7 +41,7 @@ function RecoveryKeyCard({ recoveryKey, email, onContinue, continueLabel = t("Co
           <KeyRound className="h-4 w-4" />
           {t("Your recovery key")}
         </div>
-        <p className="mt-3 select-all break-all rounded-xl bg-white px-3 py-3 text-center font-mono text-[15px] font-semibold tracking-wide ring-1 ring-brand-100">
+        <p className="mt-3 select-all break-all rounded-xl bg-surface px-3 py-3 text-center font-mono text-[15px] font-semibold tracking-wide ring-1 ring-brand-100">
           {recoveryKey}
         </p>
         <div className="mt-3 grid grid-cols-2 gap-2">

@@ -506,7 +506,7 @@ function Import() {
 
           {items && items.length > 0 && (
             <div className="sticky bottom-20 z-20 mt-4 md:bottom-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-pop backdrop-blur sm:px-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface/95 px-4 py-3 shadow-pop backdrop-blur sm:px-5">
                 <p className="text-sm text-ink-muted">
                   {t("{n} to add", { n: counts.add })}
                   {counts.link > 0 && ` · ${t("{n} linked to existing ones", { n: counts.link })}`}

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { TrendingUp, ShieldCheck, PieChart } from "lucide-react";
 import { Logo } from "./ui";
 import LanguageSwitch from "./LanguageSwitch";
+import ThemeSwitch from "./ThemeSwitch";
 import { t } from "../i18n";
 
 const POINTS = [
@@ -12,13 +13,16 @@ const POINTS = [
 
 function AuthLayout({ title, subtitle, children, footer }) {
   return (
-    <div className="grid min-h-screen bg-white lg:grid-cols-[1fr_minmax(0,560px)]">
+    <div className="grid min-h-screen bg-surface lg:grid-cols-[1fr_minmax(0,560px)]">
       <div className="flex flex-col px-6 py-6 sm:px-10">
         <div className="flex items-center justify-between">
           <Link to="/" aria-label={t("BlueTrack home")}>
             <Logo />
           </Link>
-          <LanguageSwitch />
+          <div className="flex items-center">
+            <ThemeSwitch />
+            <LanguageSwitch />
+          </div>
         </div>
 
         <div className="flex flex-1 items-center justify-center py-10">
@@ -43,7 +47,7 @@ function AuthLayout({ title, subtitle, children, footer }) {
         <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-brand-400/40 blur-3xl" />
 
         <div className="relative">
-          <p className="text-sm font-medium uppercase tracking-[0.14em] text-brand-200">{t("Personal finance")}</p>
+          <p className="text-sm font-medium uppercase tracking-[0.14em] text-[#bfd3fe]">{t("Personal finance")}</p>
           <h2 className="mt-4 max-w-md text-[34px] font-semibold leading-tight tracking-tight text-white">
             {t("Clarity on every euro you earn and spend.")}
           </h2>
@@ -51,7 +55,7 @@ function AuthLayout({ title, subtitle, children, footer }) {
 
         <ul className="relative space-y-5">
           {POINTS.map(({ icon: Icon, text }) => (
-            <li key={text} className="flex items-center gap-4 text-[15px] text-brand-50">
+            <li key={text} className="flex items-center gap-4 text-[15px] text-[#eef4ff]">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15">
                 <Icon className="h-5 w-5 text-white" />
               </span>

@@ -66,6 +66,10 @@ It started as a personal tool and grew into a complete SaaS-style application th
 ### Installable app
 - Add BlueTrack to your phone's home screen or install it on your computer: own icon, full screen, opens instantly (the app is cached; your data always comes from the server)
 
+### Dark mode
+- Follows the phone or computer automatically (and changes with it live); a small switch next to Settings (mobile: in the top bar) forces light or dark, and Settings > Appearance goes back to Automatic
+- Colors are CSS variables (`frontend/src/index.css`) used by Tailwind, so the whole app changes at once; `public/index.html` applies the theme before the first paint, so there is no white flash
+
 ### English and French
 - Pick the language from the small language icon (sidebar, mobile header, sign in pages) or in Settings; the choice is kept on the device, and the first visit follows the browser's language
 - Dates, months and amounts follow the language (`9 Dec 2026` / `9 déc. 2026`, `€2,100.00` / `2 100,00 €`)

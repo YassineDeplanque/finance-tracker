@@ -99,7 +99,7 @@ function Transactions() {
       />
 
       {/* SUMMARY */}
-      <div className="mb-6 grid grid-cols-3 divide-x divide-line overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+      <div className="mb-6 grid grid-cols-3 divide-x divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
         {[
           { label: tr("Income"), value: totalIncome, tone: "text-emerald-600" },
           { label: tr("Expenses"), value: totalExpenses, tone: "text-ink" },

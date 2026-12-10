@@ -2,6 +2,7 @@ import { Link, NavLink } from "react-router-dom";
 import { LayoutDashboard, ArrowLeftRight, MessageSquare, LogOut, Target, Settings, Repeat, PiggyBank, CalendarRange } from "lucide-react";
 import AlertsBell from "./AlertsBell";
 import LanguageSwitch from "./LanguageSwitch";
+import ThemeSwitch from "./ThemeSwitch";
 import { useAuth } from "../context/AuthContext";
 import { Logo } from "./ui";
 import { t } from "../i18n";
@@ -44,7 +45,7 @@ export function Sidebar() {
   const fullName = [user?.name, user?.lastname].filter(Boolean).join(" ");
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-white md:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-surface md:flex">
       <div className="flex h-16 items-center justify-between pl-6 pr-3">
         <Link to="/dashboard">
           <Logo />
@@ -73,17 +74,20 @@ export function Sidebar() {
       </nav>
 
       <div className="space-y-1 border-t border-line p-3">
-        <NavLink
-          to="/settings"
-          className={({ isActive }) =>
-            `flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${
-              isActive ? "bg-brand-50 text-brand-700" : "text-ink-soft hover:bg-canvas hover:text-ink"
-            }`
-          }
-        >
-          <Settings className="h-[18px] w-[18px]" />
-          {t("Settings")}
-        </NavLink>
+        <div className="flex items-center gap-1">
+          <NavLink
+            to="/settings"
+            className={({ isActive }) =>
+              `flex h-10 flex-1 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${
+                isActive ? "bg-brand-50 text-brand-700" : "text-ink-soft hover:bg-canvas hover:text-ink"
+              }`
+            }
+          >
+            <Settings className="h-[18px] w-[18px]" />
+            {t("Settings")}
+          </NavLink>
+          <ThemeSwitch />
+        </div>
         <div className="flex items-center gap-3 rounded-xl px-2 py-2">
           <Link to="/settings" className="flex min-w-0 flex-1 items-center gap-3" title={t("Account settings")}>
             <Avatar user={user} />
@@ -108,11 +112,12 @@ export function MobileNav() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur md:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-surface/90 px-4 backdrop-blur md:hidden">
         <Link to="/dashboard">
           <Logo />
         </Link>
         <div className="flex items-center gap-1">
+          <ThemeSwitch />
           <LanguageSwitch />
           <AlertsBell align="right" />
           <Link to="/settings" aria-label={t("Account settings")}>
@@ -124,7 +129,7 @@ export function MobileNav() {
         </div>
       </header>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         {NAV_ITEMS.filter((item) => item.mobile !== false).map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}

@@ -14,10 +14,10 @@ import useRecurring, {
   subscriptionColor,
 } from "../lib/recurring";
 import { Skeleton } from "./ui";
+import { chartColors, useTheme } from "../theme";
 import { t } from "../i18n";
 
-const tooltip = {
-  backgroundColor: "#0b0d12",
+const tooltipBase = {
   padding: 10,
   cornerRadius: 8,
   titleFont: { family: "Inter Variable", weight: "600" },
@@ -29,7 +29,11 @@ const tooltip = {
  * Every running subscription, by name: what each one costs per month (chart),
  * when it is charged next (soon = highlighted) and what was paid over the period.
  */
+const tooltipFor = (c) => ({ ...tooltipBase, backgroundColor: c.tooltip });
+
 function SubscriptionsCard({ paid, periodLabel }) {
+  useTheme(); // charts redraw with the theme's colors
+  const colors = chartColors();
   const { rules, loading } = useRecurring();
 
   const subs = useMemo(
@@ -121,7 +125,7 @@ function SubscriptionsCard({ paid, periodLabel }) {
               plugins: {
                 legend: { display: false },
                 tooltip: {
-                  ...tooltip,
+                  ...tooltipFor(colors),
                   callbacks: {
                     label: (c) => {
                       const r = subs[c.dataIndex];
@@ -136,13 +140,13 @@ function SubscriptionsCard({ paid, periodLabel }) {
                 x: {
                   beginAtZero: true,
                   border: { display: false },
-                  grid: { color: "#eef0f3" },
-                  ticks: { color: "#9aa0ad", font: { size: 11 }, maxTicksLimit: 5, callback: (v) => formatCompactCurrency(v) },
+                  grid: { color: colors.grid },
+                  ticks: { color: colors.tick, font: { size: 11 }, maxTicksLimit: 5, callback: (v) => formatCompactCurrency(v) },
                 },
                 y: {
                   grid: { display: false },
                   border: { display: false },
-                  ticks: { color: "#4b5160", font: { size: 12, weight: "500" } },
+                  ticks: { color: colors.tickStrong, font: { size: 12, weight: "500" } },
                 },
               },
             }}
