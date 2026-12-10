@@ -1,12 +1,18 @@
 import express from 'express';
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { isAuthenticated } from '../middlewares/auth.js';
 import { insertUser, login, logout, getMe, updateMe, changePassword, deleteMe } from '../controllers/userController.js';
 
 const router = express.Router();
 
-// Slows down password guessing: 10 failed attempts per 15 minutes per IP.
+// The visitor's own address. On Render, requests pass through Cloudflare, so
+// req.ip is the Cloudflare server's address, shared by many visitors; Cloudflare
+// puts the real one in CF-Connecting-IP (and replaces any value a client sends).
+const clientIp = (req) => req.get('cf-connecting-ip') || req.ip;
+
+// Slows down password guessing: 10 failed attempts per 15 minutes per visitor.
 const authLimiter = rateLimit({
+    keyGenerator: (req) => ipKeyGenerator(clientIp(req)),
     windowMs: 15 * 60 * 1000,
     limit: 10,
     standardHeaders: 'draft-7',

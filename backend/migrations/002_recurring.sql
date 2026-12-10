@@ -24,9 +24,9 @@ CREATE TABLE IF NOT EXISTS `recurring` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- Link generated transactions to their recurring payment (kept if it is deleted)
-ALTER TABLE `expenses` ADD COLUMN `recurring_id` int NULL AFTER `user_id`,
-  ADD KEY `fk_expenses_recurring` (`recurring_id`),
-  ADD CONSTRAINT `fk_expenses_recurring` FOREIGN KEY (`recurring_id`) REFERENCES `recurring` (`id`) ON DELETE SET NULL;
-ALTER TABLE `income` ADD COLUMN `recurring_id` int NULL AFTER `user_id`,
-  ADD KEY `fk_income_recurring` (`recurring_id`),
-  ADD CONSTRAINT `fk_income_recurring` FOREIGN KEY (`recurring_id`) REFERENCES `recurring` (`id`) ON DELETE SET NULL;
+ALTER TABLE `expenses` ADD COLUMN `recurring_id` int NULL AFTER `user_id`;
+ALTER TABLE `expenses` ADD KEY `fk_expenses_recurring` (`recurring_id`);
+ALTER TABLE `expenses` ADD CONSTRAINT `fk_expenses_recurring` FOREIGN KEY (`recurring_id`) REFERENCES `recurring` (`id`) ON DELETE SET NULL;
+ALTER TABLE `income` ADD COLUMN `recurring_id` int NULL AFTER `user_id`;
+ALTER TABLE `income` ADD KEY `fk_income_recurring` (`recurring_id`);
+ALTER TABLE `income` ADD CONSTRAINT `fk_income_recurring` FOREIGN KEY (`recurring_id`) REFERENCES `recurring` (`id`) ON DELETE SET NULL;

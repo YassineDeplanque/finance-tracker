@@ -3,10 +3,10 @@
 
 -- Id of the bank statement line a transaction was imported from (OFX FITID or a
 -- hash of date + amount + label): the same line is never imported twice.
-ALTER TABLE `expenses` ADD COLUMN `external_id` varchar(64) COLLATE utf8mb4_general_ci NULL AFTER `recurring_id`,
-  ADD UNIQUE KEY `uq_expenses_external` (`user_id`, `external_id`);
-ALTER TABLE `income` ADD COLUMN `external_id` varchar(64) COLLATE utf8mb4_general_ci NULL AFTER `recurring_id`,
-  ADD UNIQUE KEY `uq_income_external` (`user_id`, `external_id`);
+ALTER TABLE `expenses` ADD COLUMN `external_id` varchar(64) COLLATE utf8mb4_general_ci NULL AFTER `recurring_id`;
+ALTER TABLE `expenses` ADD UNIQUE KEY `uq_expenses_external` (`user_id`, `external_id`);
+ALTER TABLE `income` ADD COLUMN `external_id` varchar(64) COLLATE utf8mb4_general_ci NULL AFTER `recurring_id`;
+ALTER TABLE `income` ADD UNIQUE KEY `uq_income_external` (`user_id`, `external_id`);
 
 -- Categories learnt from imports: a label containing `keyword` goes to `category`
 -- (an expense category, or the income source).
