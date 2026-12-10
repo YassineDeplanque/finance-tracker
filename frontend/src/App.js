@@ -14,6 +14,8 @@ import Import from './pages/Import';
 import Goals from './pages/Goals';
 import Recap from './pages/Recap';
 import Settings from './pages/Settings';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import NotFound from './pages/NotFound';
 import ProtectedRoutes, { GuestRoutes } from './components/ProtectedRoutes';
 
@@ -41,7 +43,10 @@ function App() {
             <Route element={<GuestRoutes />}>
               <Route path="/signin" element={<SignIn />} />
               <Route path="/signup" element={<SignUp />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
             </Route>
+            {/* Open signed in or not: the link comes from an email */}
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/" element={<HomeDisconnected />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

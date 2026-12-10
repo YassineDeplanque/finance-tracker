@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, ArrowRight, MessageSquare } from "lucide-react";
+import { AlertTriangle, ArrowRight, KeyRound, MessageSquare } from "lucide-react";
 import ImportRules from "../components/ImportRules";
+import RecoveryKeyCard from "../components/RecoveryKeyCard";
 import api, { apiErrorMessage } from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -132,6 +133,94 @@ function PasswordForm() {
   );
 }
 
+function RecoveryKey() {
+  const { user } = useAuth();
+  const [hasKey, setHasKey] = useState(null);
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [newKey, setNewKey] = useState("");
+
+  useEffect(() => {
+    api.get("/user/me").then((res) => setHasKey(Boolean(res.data.hasRecoveryKey))).catch(() => {});
+  }, []);
+
+  const close = () => {
+    setOpen(false);
+    setPassword("");
+    setError("");
+    setNewKey("");
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!password) return setError("Enter your password.");
+    setSaving(true);
+    setError("");
+    try {
+      const res = await api.post("/user/me/recovery-key", { password });
+      setNewKey(res.data.recoveryKey);
+      setHasKey(true);
+    } catch (err) {
+      setError(apiErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-start gap-3 text-sm">
+        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${hasKey === false ? "bg-amber-50 text-amber-600" : "bg-brand-50 text-brand-600"}`}>
+          <KeyRound className="h-[18px] w-[18px]" />
+        </span>
+        <p className="text-ink-muted">
+          {hasKey === false
+            ? "You don't have a recovery key yet. Create one so you can reset your password even without email."
+            : "A recovery key is set. Lost it? Create a new one: the old one stops working."}
+        </p>
+      </div>
+      <div className="flex justify-end">
+        <button type="button" className="btn-secondary" onClick={() => setOpen(true)}>
+          {hasKey === false ? "Create a recovery key" : "Create a new key"}
+        </button>
+      </div>
+
+      <Modal
+        open={open}
+        onClose={close}
+        title={newKey ? "Your new recovery key" : "Create a new recovery key"}
+        description={newKey ? undefined : "Your current key, if you have one, will stop working."}
+      >
+        {newKey ? (
+          <RecoveryKeyCard recoveryKey={newKey} email={user?.email} onContinue={close} continueLabel="Done" />
+        ) : (
+          <form onSubmit={submit} className="space-y-4" noValidate>
+            <Field label="Password" htmlFor="rk-password" error={error}>
+              <PasswordInput
+                id="rk-password"
+                autoComplete="current-password"
+                autoFocus
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                invalid={!!error}
+              />
+            </Field>
+            <div className="flex justify-end gap-2">
+              <button type="button" className="btn-ghost" onClick={close}>Cancel</button>
+              <button type="submit" className="btn-primary" disabled={saving || !password}>
+                {saving && <Spinner />}
+                Create key
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
+    </div>
+  );
+}
+
 function DeleteAccount() {
   const { logout } = useAuth();
   const toast = useToast();
@@ -212,6 +301,12 @@ function Settings() {
         </Section>
         <Section title="Password" description="Use a long password you don't use anywhere else.">
           <PasswordForm />
+        </Section>
+        <Section
+          title="Recovery key"
+          description="Lets you choose a new password if you forget yours, even without access to your email."
+        >
+          <RecoveryKey />
         </Section>
         <Section
           title="Import categories"

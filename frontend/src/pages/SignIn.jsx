@@ -82,6 +82,11 @@ function SignIn() {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Your password"
           />
+          <div className="mt-2 text-right">
+            <Link to="/forgot-password" className="text-sm font-medium text-brand-600 hover:text-brand-700">
+              Forgot password?
+            </Link>
+          </div>
         </Field>
 
         <button type="submit" className="btn-primary h-11 w-full" disabled={loading}>

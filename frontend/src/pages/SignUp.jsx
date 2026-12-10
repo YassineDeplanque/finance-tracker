@@ -5,6 +5,7 @@ import api, { apiErrorMessage } from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import AuthLayout from "../components/AuthLayout";
+import RecoveryKeyCard from "../components/RecoveryKeyCard";
 import { Field, PasswordInput, Spinner } from "../components/ui";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -29,11 +30,19 @@ function SignUp() {
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
+  // After sign up: the recovery key to show, and the session to open after
+  const [done, setDone] = useState(null);
 
   const update = (key) => (e) => {
     const next = { ...form, [key]: e.target.value };
     setForm(next);
     if (submitted) setErrors(validate(next));
+  };
+
+  const enter = ({ token, user }) => {
+    login(token, user);
+    toast.success(`Welcome to BlueTrack, ${user.name || form.name.trim()}!`);
+    navigate("/dashboard", { replace: true });
   };
 
   const handleSubmit = async (event) => {
@@ -53,12 +62,16 @@ function SignUp() {
     };
 
     try {
-      await api.post("/user", payload);
+      const created = await api.post("/user", payload);
       // Sign the new user in right away instead of sending them to the sign-in page.
       const res = await api.post("/user/login", { email: payload.email, password: payload.password });
-      login(res.data.token, res.data.user || { email: payload.email });
-      toast.success(`Welcome to BlueTrack, ${payload.name}!`);
-      navigate("/dashboard", { replace: true });
+      const session = { token: res.data.token, user: res.data.user || { email: payload.email } };
+      if (created.data.recoveryKey) {
+        // Show the recovery key first: opening the session leaves this page
+        setDone({ ...session, recoveryKey: created.data.recoveryKey });
+      } else {
+        enter(session);
+      }
     } catch (err) {
       if (err.response?.status === 409) {
         setErrors({ email: "An account already exists with this email." });
@@ -68,6 +81,19 @@ function SignUp() {
       setLoading(false);
     }
   };
+
+  if (done) {
+    return (
+      <AuthLayout title="Save your recovery key" subtitle="One last step before you start.">
+        <RecoveryKeyCard
+          recoveryKey={done.recoveryKey}
+          email={done.user.email}
+          onContinue={() => enter(done)}
+          continueLabel="Go to my dashboard"
+        />
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout

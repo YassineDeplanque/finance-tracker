@@ -13,7 +13,10 @@ It started as a personal tool and grew into a complete SaaS-style application th
 - Passwords hashed with **Argon2**, **JWT** authentication (1 day)
 - Session kept across page reloads, automatic sign-out when the token expires
 - Settings page: edit your profile, change your password, delete your account and all its data
-- Rate limiting on sign-in and sign-up (10 failed attempts per 15 minutes)
+- Rate limiting on sign-in and sign-up (10 failed attempts per 15 minutes per visitor)
+- **Forgotten password**, two ways:
+  - a **recovery key** (`BT-XXXXX-…`) shown once at sign up, to copy or download; it sets a new password without email, is replaced after use, and can be renewed in Settings (only its Argon2 hash is stored)
+  - a **reset link by email** through Brevo, valid 30 minutes and usable once (only its SHA-256 is stored); 5 requests per 15 minutes per visitor and one email per account every 2 minutes
 
 ### Transactions
 - Add, edit, duplicate and delete income and expenses, with an optional note
@@ -126,6 +129,14 @@ DB_SSL=false                       # true for most hosted databases
 
 JWT_SECRET=a-long-random-string    # e.g. openssl rand -hex 32
 SESSION_SECRET=a-long-random-string
+
+# Optional: password reset emails (Brevo, free plan 300 emails/day).
+# Without them, the "Email link" option answers that email reset is unavailable
+# and users reset with their recovery key.
+BREVO_API_KEY=xkeysib-...
+MAIL_FROM=you@example.com          # a sender address verified in Brevo
+MAIL_FROM_NAME=BlueTrack
+APP_URL=http://localhost:3000      # optional, link base in emails (default: CLIENT_URL)
 ```
 
 Run it:
@@ -168,7 +179,8 @@ npm start
 - Set `DB_SSL=true` if the database provider requires SSL.
 - Set `TZ` (e.g. `TZ=Europe/Paris`) on the API server so recurring payments are added on the right day.
 - Use long random values for `JWT_SECRET` and `SESSION_SECRET`.
-- `app.set("trust proxy", 1)` is enabled so rate limiting sees the real client IP behind one proxy.
+- Rate limiting keys on `CF-Connecting-IP` when present (Render serves through Cloudflare), otherwise on the client IP (`trust proxy` is 1).
+- For password reset emails, set `BREVO_API_KEY` and `MAIL_FROM` (verified in Brevo) on the API server.
 
 ---
 
