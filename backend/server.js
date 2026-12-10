@@ -10,6 +10,7 @@ import importRoutes from './routes/importRoutes.js';
 import goalRoutes from './routes/goalRoutes.js';
 import { startRecurringScheduler } from './lib/recurring.js';
 import { runMigrations } from './lib/migrate.js';
+import { startMailKeepAlive } from './lib/mailer.js';
 
 dotenv.config();
 
@@ -65,4 +66,5 @@ app.listen(port, async () => {
     }
     // Adds subscriptions, rent, salary... on their due date
     startRecurringScheduler();
+    startMailKeepAlive();
 });

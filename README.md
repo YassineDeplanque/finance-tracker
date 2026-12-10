@@ -181,6 +181,7 @@ npm start
 - Use long random values for `JWT_SECRET` and `SESSION_SECRET`.
 - Rate limiting keys on `CF-Connecting-IP` when present (Render serves through Cloudflare), otherwise on the client IP (`trust proxy` is 1).
 - For password reset emails, set `BREVO_API_KEY` and `MAIL_FROM` (verified in Brevo) on the API server.
+- Brevo turns an API key off after 90 days without use: when no email went out for 60 days, the API sends a short check to `MAIL_FROM` (never to users). The date of the last email is kept in the `app_state` table.
 
 ---
 
