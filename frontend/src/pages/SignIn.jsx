@@ -5,6 +5,7 @@ import api, { apiErrorMessage } from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import AuthLayout from "../components/AuthLayout";
 import { Field, PasswordInput, Spinner } from "../components/ui";
+import { t } from "../i18n";
 
 function SignIn() {
   const navigate = useNavigate();
@@ -19,7 +20,7 @@ function SignIn() {
   const handleLogin = async (event) => {
     event.preventDefault();
     if (!email || !password) {
-      setError("Please enter your email and password.");
+      setError(t("Please enter your email and password."));
       return;
     }
 
@@ -33,7 +34,7 @@ function SignIn() {
     } catch (err) {
       setError(
         err.response?.status === 401
-          ? "Incorrect email or password."
+          ? t("Incorrect email or password.")
           : apiErrorMessage(err)
       );
       setLoading(false);
@@ -42,13 +43,13 @@ function SignIn() {
 
   return (
     <AuthLayout
-      title="Welcome back"
-      subtitle="Sign in to keep track of your finances."
+      title={t("Welcome back")}
+      subtitle={t("Sign in to keep track of your finances.")}
       footer={
         <>
-          New to BlueTrack?{" "}
+          {t("New to BlueTrack?")}{" "}
           <Link to="/signup" className="font-medium text-brand-600 hover:text-brand-700">
-            Create an account
+            {t("Create an account")}
           </Link>
         </>
       }
@@ -61,7 +62,7 @@ function SignIn() {
           </div>
         )}
 
-        <Field label="Email" htmlFor="email">
+        <Field label={t("Email")} htmlFor="email">
           <input
             id="email"
             type="email"
@@ -74,24 +75,24 @@ function SignIn() {
           />
         </Field>
 
-        <Field label="Password" htmlFor="password">
+        <Field label={t("Password")} htmlFor="password">
           <PasswordInput
             id="password"
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Your password"
+            placeholder={t("Your password")}
           />
           <div className="mt-2 text-right">
             <Link to="/forgot-password" className="text-sm font-medium text-brand-600 hover:text-brand-700">
-              Forgot password?
+              {t("Forgot password?")}
             </Link>
           </div>
         </Field>
 
         <button type="submit" className="btn-primary h-11 w-full" disabled={loading}>
           {loading && <Spinner />}
-          {loading ? "Signing in…" : "Sign in"}
+          {loading ? t("Signing in…") : t("Sign in")}
         </button>
       </form>
     </AuthLayout>

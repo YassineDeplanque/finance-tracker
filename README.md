@@ -66,6 +66,12 @@ It started as a personal tool and grew into a complete SaaS-style application th
 ### Installable app
 - Add BlueTrack to your phone's home screen or install it on your computer: own icon, full screen, opens instantly (the app is cached; your data always comes from the server)
 
+### English and French
+- Pick the language from the small language icon (sidebar, mobile header, sign in pages) or in Settings; the choice is kept on the device, and the first visit follows the browser's language
+- Dates, months and amounts follow the language (`9 Dec 2026` / `9 déc. 2026`, `€2,100.00` / `2 100,00 €`)
+- Texts live in `frontend/src/i18n/fr.json`: the English text is the key, `t("Sign in")` returns the French one, or the English text when there is none. Server error messages are translated the same way. Categories are saved in English and only shown translated
+- Emails (password reset) are sent in English
+
 ### Feedback
 - Built-in form to report a bug or suggest an idea, sent with **EmailJS**
 

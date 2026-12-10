@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, Pause, Play, Plus, RefreshCw, Repeat, Trash2 } from "lucide-react";
 import { apiErrorMessage } from "../api/axios";
 import { useToast } from "../context/ToastContext";
-import { categoryMeta, incomeMeta } from "../lib/categories";
+import { categoryMeta, categoryName, incomeMeta } from "../lib/categories";
 import { formatCurrency, formatDate } from "../lib/format";
 import useRecurring, {
   FREQUENCY_OPTIONS,
@@ -25,9 +25,10 @@ import useRecurring, {
 import CategoryGrid from "../components/CategoryGrid";
 import DetectedSubscriptions from "../components/DetectedSubscriptions";
 import { EmptyState, Field, Modal, PageHeader, SegmentedControl, Skeleton, Spinner } from "../components/ui";
+import { t as tr } from "../i18n";
 
 const day = (d) => formatDate(dayToDate(d));
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const paymentsAdded = (n) => tr(n === 1 ? "1 payment added" : "{n} payments added", { n });
 const metaOf = (r) => (r.kind === "income" ? incomeMeta : categoryMeta(r.label));
 
 const emptyForm = (kind = "subscription") => ({
@@ -46,7 +47,7 @@ const formFrom = (r) => ({
   kind: r.kind,
   name: r.name,
   label: r.kind === "income" ? "" : r.label,
-  amount: Number(r.amount).toFixed(2).replace(".", ","),
+  amount: Number(r.amount).toFixed(2).replace(".", tr("0.00")[1]),
   frequency: r.frequency,
   start_date: r.start_date,
   end_date: r.end_date || "",
@@ -90,11 +91,11 @@ function RecurringModal({ open, onClose, editing, preset, onSaved, onDeleted }) 
     e.preventDefault();
     const amount = parseFloat(String(form.amount).replace(/\s/g, "").replace(",", "."));
     const found = {};
-    if (!form.name.trim()) found.name = "Give it a name.";
-    if (!(amount > 0)) found.amount = "Enter an amount greater than 0.";
-    if (!isIncome && !form.label) found.label = "Pick a category.";
-    if (!form.start_date) found.start_date = "Pick a date.";
-    if (form.end_date && form.end_date < form.start_date) found.end_date = "Must be after the first payment.";
+    if (!form.name.trim()) found.name = tr("Give it a name.");
+    if (!(amount > 0)) found.amount = tr("Enter an amount greater than 0.");
+    if (!isIncome && !form.label) found.label = tr("Pick a category.");
+    if (!form.start_date) found.start_date = tr("Pick a date.");
+    if (form.end_date && form.end_date < form.start_date) found.end_date = tr("Must be after the first payment.");
     setErrors(found);
     if (Object.keys(found).length) return;
 
@@ -134,10 +135,10 @@ function RecurringModal({ open, onClose, editing, preset, onSaved, onDeleted }) 
 
   const nextHint = editing
     ? isEnded(editing)
-      ? "This recurring payment has ended."
+      ? tr("This recurring payment has ended.")
       : !editing.active
-      ? "Paused: nothing is added until you resume it."
-      : `Next payment on ${day(editing.next_date)}. Changes apply from then on.`
+      ? tr("Paused: nothing is added until you resume it.")
+      : tr("Next payment on {date}. Changes apply from then on.", { date: day(editing.next_date) })
     : null;
 
   return (
@@ -145,17 +146,17 @@ function RecurringModal({ open, onClose, editing, preset, onSaved, onDeleted }) 
       open={open}
       onClose={onClose}
       size="max-w-lg"
-      title={editing ? `Edit ${editing.name}` : "New recurring payment"}
-      description={editing ? nextHint : "Added to your transactions automatically on each due date."}
+      title={editing ? tr("Edit {name}", { name: editing.name }) : tr("New recurring payment")}
+      description={editing ? nextHint : tr("Added to your transactions automatically on each due date.")}
       footer={
         confirmDelete ? (
           <>
-            <p className="mr-auto text-[13px] text-ink-muted">Past transactions stay in your history.</p>
+            <p className="mr-auto text-[13px] text-ink-muted">{tr("Past transactions stay in your history.")}</p>
             <button type="button" className="btn-secondary" onClick={() => setConfirmDelete(false)}>
-              Keep
+              {tr("Keep")}
             </button>
             <button type="button" className="btn-danger" onClick={remove} disabled={busy}>
-              {busy && <Spinner />} Delete
+              {busy && <Spinner />} {tr("Delete")}
             </button>
           </>
         ) : (
@@ -165,18 +166,18 @@ function RecurringModal({ open, onClose, editing, preset, onSaved, onDeleted }) 
                 type="button"
                 className="btn-icon mr-auto hover:bg-rose-50 hover:text-rose-600"
                 onClick={() => setConfirmDelete(true)}
-                aria-label="Delete recurring payment"
-                title="Delete"
+                aria-label={tr("Delete recurring payment")}
+                title={tr("Delete")}
               >
                 <Trash2 className="h-[18px] w-[18px]" />
               </button>
             )}
             <button type="button" className="btn-secondary" onClick={onClose}>
-              Cancel
+              {tr("Cancel")}
             </button>
             <button type="submit" form="recurring-form" className="btn-primary" disabled={busy}>
               {busy && <Spinner />}
-              {editing ? "Save" : "Add"}
+              {editing ? tr("Save") : tr("Add")}
             </button>
           </>
         )
@@ -198,18 +199,18 @@ function RecurringModal({ open, onClose, editing, preset, onSaved, onDeleted }) 
           />
         )}
 
-        <Field label="Name" htmlFor="rec-name" error={errors.name}>
+        <Field label={tr("Name")} htmlFor="rec-name" error={errors.name}>
           <input
             id="rec-name"
             value={form.name}
             onChange={set("name")}
             maxLength={100}
-            placeholder={isIncome ? "e.g. Salary" : form.kind === "bill" ? "e.g. Rent" : "e.g. Netflix"}
+            placeholder={isIncome ? tr("e.g. Salary") : form.kind === "bill" ? tr("e.g. Rent") : tr("e.g. Netflix")}
             className={`input ${errors.name ? "input-error" : ""}`}
           />
           {!editing && (
             <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {SUGGESTIONS[form.kind].map(([name, category]) => (
+              {SUGGESTIONS[form.kind].map(([key, category]) => [tr(key), category]).map(([name, category]) => (
                 <button
                   key={name}
                   type="button"
@@ -228,12 +229,12 @@ function RecurringModal({ open, onClose, editing, preset, onSaved, onDeleted }) 
         </Field>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Amount" htmlFor="rec-amount" error={errors.amount}>
+          <Field label={tr("Amount")} htmlFor="rec-amount" error={errors.amount}>
             <div className="relative">
               <input
                 id="rec-amount"
                 inputMode="decimal"
-                placeholder="0,00"
+                placeholder={tr("0.00")}
                 value={form.amount}
                 onChange={set("amount")}
                 className={`input pr-9 text-lg font-semibold tabular-nums ${errors.amount ? "input-error" : ""}`}
@@ -241,7 +242,7 @@ function RecurringModal({ open, onClose, editing, preset, onSaved, onDeleted }) 
               <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-faint">€</span>
             </div>
           </Field>
-          <Field label="Repeats">
+          <Field label={tr("Repeats")}>
             <SegmentedControl
               value={form.frequency}
               onChange={(frequency) => setForm((f) => ({ ...f, frequency }))}
@@ -251,13 +252,13 @@ function RecurringModal({ open, onClose, editing, preset, onSaved, onDeleted }) 
         </div>
 
         {!isIncome && (
-          <Field label="Category" error={errors.label}>
+          <Field label={tr("Category")} error={errors.label}>
             <CategoryGrid value={form.label} onChange={(label) => setForm((f) => ({ ...f, label }))} />
           </Field>
         )}
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={editing ? "Started on" : "First payment"} htmlFor="rec-start" error={errors.start_date}>
+          <Field label={editing ? tr("Started on") : tr("First payment")} htmlFor="rec-start" error={errors.start_date}>
             <input
               id="rec-start"
               type="date"
@@ -266,7 +267,7 @@ function RecurringModal({ open, onClose, editing, preset, onSaved, onDeleted }) 
               className={`input ${errors.start_date ? "input-error" : ""}`}
             />
           </Field>
-          <Field label="Ends" htmlFor="rec-end" error={errors.end_date} hint="Optional">
+          <Field label={tr("Ends")} htmlFor="rec-end" error={errors.end_date} hint={tr("Optional")}>
             <input
               id="rec-end"
               type="date"
@@ -288,22 +289,24 @@ function RecurringModal({ open, onClose, editing, preset, onSaved, onDeleted }) 
             />
             <span>
               <span className="font-medium">
-                Add {past.length === 1 ? "the payment" : `the ${past.length} payments`} since {day(form.start_date)}
+                {past.length === 1
+                  ? tr("Add the payment since {date}", { date: day(form.start_date) })
+                  : tr("Add the {n} payments since {date}", { n: past.length, date: day(form.start_date) })}
               </span>
               <span className="block text-[13px] text-ink-muted">
-                Untick if you already entered {past.length === 1 ? "it" : "them"} yourself.
+                {past.length === 1 ? tr("Untick if you already entered it yourself.") : tr("Untick if you already entered them yourself.")}
               </span>
             </span>
           </label>
         )}
 
-        <Field label="Note" htmlFor="rec-note">
+        <Field label={tr("Note")} htmlFor="rec-note">
           <input
             id="rec-note"
             value={form.note}
             onChange={set("note")}
             maxLength={255}
-            placeholder="Optional"
+            placeholder={tr("Optional")}
             className="input"
           />
         </Field>
@@ -317,10 +320,10 @@ function RecurringModal({ open, onClose, editing, preset, onSaved, onDeleted }) 
 function RuleRow({ rule, onOpen, onToggle }) {
   const { icon: Icon, color } = metaOf(rule);
   const ended = isEnded(rule);
-  const status = ended ? "Ended" : !rule.active ? "Paused" : `Next ${day(rule.next_date)}`;
+  const status = ended ? tr("Ended") : !rule.active ? tr("Paused") : tr("Next {date}", { date: day(rule.next_date) });
   const details = [
     FREQUENCY_OPTIONS.find((f) => f.value === rule.frequency)?.label,
-    rule.kind !== "income" && rule.label,
+    rule.kind !== "income" && categoryName(rule.label),
     status,
   ]
     .filter(Boolean)
@@ -335,7 +338,7 @@ function RuleRow({ rule, onOpen, onToggle }) {
       onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && onOpen(rule)}
       tabIndex={0}
       role="button"
-      aria-label={`Edit ${rule.name}`}
+      aria-label={tr("Edit {name}", { name: rule.name })}
     >
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: `${color}14`, color }}>
         <Icon className="h-[18px] w-[18px]" />
@@ -349,7 +352,7 @@ function RuleRow({ rule, onOpen, onToggle }) {
           {rule.kind === "income" ? "+" : "−"}
           {formatCurrency(rule.amount)}
         </p>
-        <p className="text-[12px] text-ink-muted">per {PER[rule.frequency]}</p>
+        <p className="text-[12px] text-ink-muted">{tr("per {per}", { per: PER[rule.frequency] })}</p>
       </div>
       {!ended && (
         <button
@@ -359,8 +362,8 @@ function RuleRow({ rule, onOpen, onToggle }) {
             e.stopPropagation();
             onToggle(rule);
           }}
-          aria-label={rule.active ? `Pause ${rule.name}` : `Resume ${rule.name}`}
-          title={rule.active ? "Pause" : "Resume"}
+          aria-label={rule.active ? tr("Pause {name}", { name: rule.name }) : tr("Resume {name}", { name: rule.name })}
+          title={rule.active ? tr("Pause") : tr("Resume")}
         >
           {rule.active ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
         </button>
@@ -397,14 +400,15 @@ function Recurring() {
 
   const handleSaved = ({ created, recurring }, edited) => {
     setModal(null);
-    const added = created > 0 ? ` · ${plural(created, "payment")} added` : "";
-    const when = recurring && isRunning(recurring) ? ` · next on ${day(recurring.next_date)}` : "";
-    toast.success(`${recurring?.name || "Recurring payment"} ${edited ? "updated" : "added"}${added || when}`);
+    const added = created > 0 ? ` · ${paymentsAdded(created)}` : "";
+    const when = recurring && isRunning(recurring) ? ` · ${tr("next on {date}", { date: day(recurring.next_date) })}` : "";
+    const name = recurring?.name || tr("Recurring payment");
+    toast.success(`${edited ? tr("{name} updated", { name }) : tr("{name} added", { name })}${added || when}`);
   };
 
   const handleDeleted = (rule) => {
     setModal(null);
-    toast.success(`${rule.name} deleted`);
+    toast.success(tr("{name} deleted", { name: rule.name }));
   };
 
   const toggle = async (rule) => {
@@ -412,8 +416,8 @@ function Recurring() {
       const { created } = await setRecurringActive(rule.id, !rule.active);
       toast.success(
         rule.active
-          ? `${rule.name} paused`
-          : `${rule.name} resumed${created > 0 ? ` · ${plural(created, "payment")} added` : ""}`
+          ? tr("{name} paused", { name: rule.name })
+          : `${tr("{name} resumed", { name: rule.name })}${created > 0 ? ` · ${paymentsAdded(created)}` : ""}`
       );
     } catch (err) {
       toast.error(apiErrorMessage(err));
@@ -421,20 +425,20 @@ function Recurring() {
   };
 
   const quickStart = [
-    ["bill", "Rent", "Housing"],
+    ["bill", tr("Rent"), "Housing"],
     ["subscription", "Netflix", "Subscriptions"],
-    ["income", "Salary", ""],
+    ["income", tr("Salary"), ""],
   ];
 
   return (
     <>
       <PageHeader
-        title="Recurring"
-        subtitle="Subscriptions, bills and income, added to your transactions automatically."
+        title={tr("Recurring")}
+        subtitle={tr("Subscriptions, bills and income, added to your transactions automatically.")}
         actions={
           rules.length > 0 && (
             <button className="btn-primary" onClick={() => setModal({})}>
-              <Plus className="h-4 w-4" /> New recurring
+              <Plus className="h-4 w-4" /> {tr("New recurring")}
             </button>
           )
         }
@@ -446,9 +450,9 @@ function Recurring() {
         <div className="card">
           <EmptyState
             icon={RefreshCw}
-            title="Couldn't load recurring payments"
+            title={tr("Couldn't load recurring payments")}
             text={error}
-            action={<button className="btn-secondary" onClick={reload}>Try again</button>}
+            action={<button className="btn-secondary" onClick={reload}>{tr("Try again")}</button>}
           />
         </div>
       ) : loading ? (
@@ -464,8 +468,8 @@ function Recurring() {
         <div className="card">
           <EmptyState
             icon={Repeat}
-            title="Nothing recurring yet"
-            text="Add your rent, subscriptions or salary once: they'll be added to your transactions on every due date."
+            title={tr("Nothing recurring yet")}
+            text={tr("Add your rent, subscriptions or salary once: they'll be added to your transactions on every due date.")}
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 {quickStart.map(([kind, name, label]) => (
@@ -478,7 +482,7 @@ function Recurring() {
                   </button>
                 ))}
                 <button className="btn-primary" onClick={() => setModal({})}>
-                  <Plus className="h-4 w-4" /> Other
+                  <Plus className="h-4 w-4" /> {tr("Other")}
                 </button>
               </div>
             }
@@ -487,13 +491,13 @@ function Recurring() {
       ) : (
         <>
           <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <Stat label="Subscriptions" value={formatCurrency(subs)} sub="per month" />
-            <Stat label="Bills" value={formatCurrency(bills)} sub="per month" />
-            <Stat label="Income" value={formatCurrency(income)} sub="per month" tone="text-emerald-600" />
+            <Stat label={tr("Subscriptions")} value={formatCurrency(subs)} sub={tr("per month")} />
+            <Stat label={tr("Bills")} value={formatCurrency(bills)} sub={tr("per month")} />
+            <Stat label={tr("Income")} value={formatCurrency(income)} sub={tr("per month")} tone="text-emerald-600" />
             <Stat
-              label="Left after fixed costs"
+              label={tr("Left after fixed costs")}
               value={formatCurrency(income - subs - bills)}
-              sub="per month"
+              sub={tr("per month")}
               tone={income - subs - bills < 0 ? "text-rose-600" : ""}
             />
           </div>
@@ -513,7 +517,7 @@ function Recurring() {
                         className="btn-ghost h-8 px-2.5 text-[13px]"
                         onClick={() => setModal({ preset: { kind, label: defaultCategory(kind) } })}
                       >
-                        <Plus className="h-4 w-4" /> Add
+                        <Plus className="h-4 w-4" /> {tr("Add")}
                       </button>
                     </div>
                     {list.length === 0 ? (
@@ -532,15 +536,15 @@ function Recurring() {
 
             <aside className="card h-fit overflow-hidden lg:sticky lg:top-10">
               <div className="border-b border-line px-5 py-3.5">
-                <h2 className="font-semibold">Next 30 days</h2>
+                <h2 className="font-semibold">{tr("Next 30 days")}</h2>
                 <p className="text-[13px] text-ink-muted">
-                  {next.length === 0 ? "Nothing planned." : `${formatCurrency(nextOut)} going out`}
+                  {next.length === 0 ? tr("Nothing planned.") : tr("{amount} going out", { amount: formatCurrency(nextOut) })}
                 </p>
               </div>
               {next.length === 0 ? (
                 <div className="px-5 py-8 text-center text-sm text-ink-muted">
                   <CalendarClock className="mx-auto mb-2 h-5 w-5 text-ink-faint" />
-                  No payment due in the next 30 days.
+                  {tr("No payment due in the next 30 days.")}
                 </div>
               ) : (
                 <ul className="divide-y divide-line">

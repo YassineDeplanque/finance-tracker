@@ -4,10 +4,11 @@ import { apiErrorMessage } from "../api/axios";
 import { useToast } from "../context/ToastContext";
 import useTransactions from "../lib/useTransactions";
 import useBudgets, { spentByCategory, budgetStatus } from "../lib/useBudgets";
-import { EXPENSE_CATEGORIES, categoryMeta } from "../lib/categories";
+import { EXPENSE_CATEGORIES, categoryMeta, categoryName } from "../lib/categories";
 import { formatCurrency, inPeriod } from "../lib/format";
 import BudgetProgress from "../components/BudgetProgress";
 import { EmptyState, Field, Modal, PageHeader, Skeleton, Spinner } from "../components/ui";
+import { t as tr, locale } from "../i18n";
 
 function BudgetModal({ open, onClose, editing, preset, taken, suggested, onSave, onRemove }) {
   const [category, setCategory] = useState("");
@@ -27,8 +28,8 @@ function BudgetModal({ open, onClose, editing, preset, taken, suggested, onSave,
     e.preventDefault();
     const value = parseFloat(amount.replace(/\s/g, "").replace(",", "."));
     const found = {};
-    if (!category) found.category = "Pick a category.";
-    if (!(value > 0)) found.amount = "Enter a monthly amount greater than 0.";
+    if (!category) found.category = tr("Pick a category.");
+    if (!(value > 0)) found.amount = tr("Enter a monthly amount greater than 0.");
     setError(found);
     if (Object.keys(found).length) return;
     setBusy(true);
@@ -42,8 +43,8 @@ function BudgetModal({ open, onClose, editing, preset, taken, suggested, onSave,
     <Modal
       open={open}
       onClose={onClose}
-      title={editing || preset ? `${editing?.category || preset} budget` : "New budget"}
-      description="A monthly spending limit. It resets on the 1st of every month."
+      title={editing || preset ? tr("{category} budget", { category: categoryName(editing?.category || preset) }) : tr("New budget")}
+      description={tr("A monthly spending limit. It resets on the 1st of every month.")}
       footer={
         <>
           {editing && (
@@ -51,25 +52,25 @@ function BudgetModal({ open, onClose, editing, preset, taken, suggested, onSave,
               type="button"
               className="btn-icon mr-auto hover:bg-rose-50 hover:text-rose-600"
               onClick={() => onRemove(editing.category)}
-              aria-label="Remove budget"
-              title="Remove budget"
+              aria-label={tr("Remove budget")}
+              title={tr("Remove budget")}
             >
               <Trash2 className="h-[18px] w-[18px]" />
             </button>
           )}
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {tr("Cancel")}
           </button>
           <button type="submit" form="budget-form" className="btn-primary" disabled={busy}>
             {busy && <Spinner />}
-            Save budget
+            {tr("Save budget")}
           </button>
         </>
       }
     >
       <form id="budget-form" onSubmit={submit} className="space-y-5" noValidate>
         {!editing && !preset && (
-          <Field label="Category" error={error.category}>
+          <Field label={tr("Category")} error={error.category}>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {EXPENSE_CATEGORIES.filter((c) => !taken.includes(c)).map((c) => {
                 const { icon: Icon, color } = categoryMeta(c);
@@ -84,7 +85,7 @@ function BudgetModal({ open, onClose, editing, preset, taken, suggested, onSave,
                     }`}
                   >
                     <Icon className="h-[18px] w-[18px]" style={{ color }} />
-                    <span className="w-full truncate text-center">{c}</span>
+                    <span className="w-full truncate text-center">{categoryName(c)}</span>
                   </button>
                 );
               })}
@@ -93,17 +94,17 @@ function BudgetModal({ open, onClose, editing, preset, taken, suggested, onSave,
         )}
 
         <Field
-          label="Monthly limit"
+          label={tr("Monthly limit")}
           htmlFor="budget-amount"
           error={error.amount}
-          hint={hint ? `You spent ${formatCurrency(hint)} on ${category} last month.` : null}
+          hint={hint ? tr("You spent {amount} on {category} last month.", { amount: formatCurrency(hint), category: categoryName(category) }) : null}
         >
           <div className="relative">
             <input
               id="budget-amount"
               inputMode="decimal"
               autoFocus={!!(editing || preset)}
-              placeholder="0,00"
+              placeholder={tr("0.00")}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               className={`input h-14 pr-10 text-2xl font-semibold tabular-nums ${error.amount ? "input-error" : ""}`}
@@ -136,12 +137,12 @@ function Budgets() {
 
   const now = new Date();
   const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
-  const monthName = now.toLocaleDateString("en-GB", { month: "long" });
+  const monthName = now.toLocaleDateString(locale(), { month: "long" });
 
   const handleSave = async (category, amount) => {
     try {
       await save(category, amount);
-      toast.success(`${category} budget saved`);
+      toast.success(tr("{category} budget saved", { category: categoryName(category) }));
       setModal(null);
       return true;
     } catch (err) {
@@ -155,8 +156,8 @@ function Budgets() {
     try {
       await remove(category);
       setModal(null);
-      toast.success(`${category} budget removed`, {
-        action: { label: "Undo", onClick: () => handleSave(previous.category, previous.amount) },
+      toast.success(tr("{category} budget removed", { category: categoryName(category) }), {
+        action: { label: tr("Undo"), onClick: () => handleSave(previous.category, previous.amount) },
       });
     } catch (err) {
       toast.error(apiErrorMessage(err));
@@ -166,12 +167,12 @@ function Budgets() {
   return (
     <>
       <PageHeader
-        title="Budgets"
-        subtitle="Set a monthly limit per category and see how you're doing."
+        title={tr("Budgets")}
+        subtitle={tr("Set a monthly limit per category and see how you're doing.")}
         actions={
           budgets.length > 0 && budgets.length < EXPENSE_CATEGORIES.length && (
             <button className="btn-primary" onClick={() => setModal({})}>
-              <Plus className="h-4 w-4" /> New budget
+              <Plus className="h-4 w-4" /> {tr("New budget")}
             </button>
           )
         }
@@ -179,7 +180,7 @@ function Budgets() {
 
       {error ? (
         <div className="card">
-          <EmptyState icon={RefreshCw} title="Couldn't load budgets" text={error} action={<button className="btn-secondary" onClick={reload}>Try again</button>} />
+          <EmptyState icon={RefreshCw} title={tr("Couldn't load budgets")} text={error} action={<button className="btn-secondary" onClick={reload}>{tr("Try again")}</button>} />
         </div>
       ) : loading ? (
         <div className="grid gap-4 md:grid-cols-2">
@@ -191,11 +192,11 @@ function Budgets() {
         <div className="card">
           <EmptyState
             icon={Target}
-            title="No budgets yet"
-            text="Pick the categories you want to keep an eye on and set a monthly limit for each one."
+            title={tr("No budgets yet")}
+            text={tr("Pick the categories you want to keep an eye on and set a monthly limit for each one.")}
             action={
               <button className="btn-primary" onClick={() => setModal({})}>
-                <Plus className="h-4 w-4" /> Create a budget
+                <Plus className="h-4 w-4" /> {tr("Create a budget")}
               </button>
             }
           />
@@ -206,16 +207,16 @@ function Budgets() {
           <section className="card mb-6 p-5 sm:p-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-sm font-medium text-ink-muted">{monthName} · {daysLeft} day{daysLeft === 1 ? "" : "s"} left</p>
+                <p className="text-sm font-medium text-ink-muted">{monthName} · {tr(daysLeft === 1 ? "1 day left" : "{n} days left", { n: daysLeft })}</p>
                 <p className="mt-1 text-[26px] font-semibold tracking-tight tabular-nums">
                   {formatCurrency(totalSpent)}
-                  <span className="text-base font-normal text-ink-muted"> of {formatCurrency(totalBudget)}</span>
+                  <span className="text-base font-normal text-ink-muted"> {tr("of {amount}", { amount: formatCurrency(totalBudget) })}</span>
                 </p>
               </div>
               <p className={`text-sm font-medium ${overall.tone === "ok" ? "text-ink-soft" : overall.text}`}>
                 {totalBudget - totalSpent >= 0
-                  ? `${formatCurrency(totalBudget - totalSpent)} left to spend`
-                  : `${formatCurrency(totalSpent - totalBudget)} over your budgets`}
+                  ? tr("{amount} left to spend", { amount: formatCurrency(totalBudget - totalSpent) })
+                  : tr("{amount} over your budgets", { amount: formatCurrency(totalSpent - totalBudget) })}
               </p>
             </div>
             <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[#eceef2]">
@@ -240,7 +241,7 @@ function Budgets() {
           {/* SPENDING WITHOUT A BUDGET */}
           {unbudgeted.length > 0 && (
             <section className="mt-8">
-              <h2 className="text-sm font-semibold text-ink-soft">Spending without a budget this month</h2>
+              <h2 className="text-sm font-semibold text-ink-soft">{tr("Spending without a budget this month")}</h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 {unbudgeted.map(([category, amount]) => {
                   const { icon: Icon, color } = categoryMeta(category);
@@ -252,10 +253,10 @@ function Budgets() {
                       disabled={!canBudget}
                       onClick={() => setModal({ preset: category })}
                       className="inline-flex items-center gap-2 rounded-full border border-line bg-white py-1.5 pl-2 pr-3 text-sm shadow-card transition-colors enabled:hover:border-brand-300 enabled:hover:bg-brand-50 disabled:cursor-default"
-                      title={canBudget ? `Set a budget for ${category}` : undefined}
+                      title={canBudget ? tr("Set a budget for {category}", { category: categoryName(category) }) : undefined}
                     >
                       <Icon className="h-4 w-4" style={{ color }} />
-                      <span className="font-medium">{category}</span>
+                      <span className="font-medium">{categoryName(category)}</span>
                       <span className="tabular-nums text-ink-muted">{formatCurrency(amount)}</span>
                       {canBudget && <Plus className="h-3.5 w-3.5 text-ink-faint" />}
                     </button>

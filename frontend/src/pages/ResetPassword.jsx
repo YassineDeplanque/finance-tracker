@@ -4,6 +4,7 @@ import { AlertCircle, CheckCircle2 } from "lucide-react";
 import api, { apiErrorMessage } from "../api/axios";
 import AuthLayout from "../components/AuthLayout";
 import { Field, PasswordInput, Spinner } from "../components/ui";
+import { t } from "../i18n";
 
 const MIN_PASSWORD = 8;
 
@@ -21,8 +22,8 @@ function ResetPassword() {
   const submit = async (e) => {
     e.preventDefault();
     const found = {};
-    if (password.length < MIN_PASSWORD) found.password = `Use at least ${MIN_PASSWORD} characters.`;
-    else if (confirm !== password) found.confirm = "The two passwords don't match.";
+    if (password.length < MIN_PASSWORD) found.password = t("Use at least {n} characters.", { n: MIN_PASSWORD });
+    else if (confirm !== password) found.confirm = t("The two passwords don't match.");
     setErrors(found);
     if (Object.keys(found).length) return;
 
@@ -40,15 +41,15 @@ function ResetPassword() {
 
   const footer = (
     <Link to="/forgot-password" className="font-medium text-brand-600 hover:text-brand-700">
-      Ask for a new link
+      {t("Ask for a new link")}
     </Link>
   );
 
   if (!token) {
     return (
-      <AuthLayout title="This link is incomplete" subtitle="Open the link from the email again, or ask for a new one." footer={footer}>
+      <AuthLayout title={t("This link is incomplete")} subtitle={t("Open the link from the email again, or ask for a new one.")} footer={footer}>
         <Link to="/forgot-password" className="btn-primary h-11 w-full">
-          Forgot password
+          {t("Forgot password")}
         </Link>
       </AuthLayout>
     );
@@ -56,14 +57,14 @@ function ResetPassword() {
 
   if (done) {
     return (
-      <AuthLayout title="Password changed" subtitle="You can now sign in with your new password.">
+      <AuthLayout title={t("Password changed")} subtitle={t("You can now sign in with your new password.")}>
         <div className="space-y-5">
           <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
             <CheckCircle2 className="h-5 w-5 shrink-0" />
-            Your new password is saved.
+            {t("Your new password is saved.")}
           </div>
           <Link to="/signin" className="btn-primary h-11 w-full">
-            Sign in
+            {t("Sign in")}
           </Link>
         </div>
       </AuthLayout>
@@ -71,7 +72,7 @@ function ResetPassword() {
   }
 
   return (
-    <AuthLayout title="Choose a new password" subtitle="Use a long password you don't use anywhere else." footer={footer}>
+    <AuthLayout title={t("Choose a new password")} subtitle={t("Use a long password you don't use anywhere else.")} footer={footer}>
       <form onSubmit={submit} className="space-y-5" noValidate>
         {error && (
           <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700">
@@ -79,7 +80,7 @@ function ResetPassword() {
             {error}
           </div>
         )}
-        <Field label="New password" htmlFor="r-password" error={errors.password} hint={`At least ${MIN_PASSWORD} characters.`}>
+        <Field label={t("New password")} htmlFor="r-password" error={errors.password} hint={t("At least {n} characters.", { n: MIN_PASSWORD })}>
           <PasswordInput
             id="r-password"
             autoComplete="new-password"
@@ -89,7 +90,7 @@ function ResetPassword() {
             invalid={!!errors.password}
           />
         </Field>
-        <Field label="Confirm new password" htmlFor="r-confirm" error={errors.confirm}>
+        <Field label={t("Confirm new password")} htmlFor="r-confirm" error={errors.confirm}>
           <PasswordInput
             id="r-confirm"
             autoComplete="new-password"
@@ -100,7 +101,7 @@ function ResetPassword() {
         </Field>
         <button type="submit" className="btn-primary h-11 w-full" disabled={loading}>
           {loading && <Spinner />}
-          {loading ? "Saving…" : "Save my new password"}
+          {loading ? t("Saving…") : t("Save my new password")}
         </button>
       </form>
     </AuthLayout>

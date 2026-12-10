@@ -1,18 +1,20 @@
 import { Link, NavLink } from "react-router-dom";
 import { LayoutDashboard, ArrowLeftRight, MessageSquare, LogOut, Target, Settings, Repeat, PiggyBank, CalendarRange } from "lucide-react";
 import AlertsBell from "./AlertsBell";
+import LanguageSwitch from "./LanguageSwitch";
 import { useAuth } from "../context/AuthContext";
 import { Logo } from "./ui";
+import { t } from "../i18n";
 
 export const NAV_ITEMS = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/transactions", label: "Transactions", icon: ArrowLeftRight },
-  { to: "/budgets", label: "Budgets", icon: Target },
-  { to: "/recurring", label: "Recurring", icon: Repeat },
-  { to: "/goals", label: "Goals", icon: PiggyBank },
+  { to: "/dashboard", get label() { return t("Dashboard"); }, icon: LayoutDashboard },
+  { to: "/transactions", get label() { return t("Transactions"); }, icon: ArrowLeftRight },
+  { to: "/budgets", get label() { return t("Budgets"); }, icon: Target },
+  { to: "/recurring", get label() { return t("Recurring"); }, icon: Repeat },
+  { to: "/goals", get label() { return t("Goals"); }, icon: PiggyBank },
   // Not in the phone tab bar (5 tabs max): reached from the dashboard and settings
-  { to: "/recap", label: "Monthly recap", icon: CalendarRange, mobile: false },
-  { to: "/contact", label: "Feedback", icon: MessageSquare, mobile: false },
+  { to: "/recap", get label() { return t("Monthly recap"); }, icon: CalendarRange, mobile: false },
+  { to: "/contact", get label() { return t("Feedback"); }, icon: MessageSquare, mobile: false },
 ];
 
 const initials = (user) =>
@@ -47,7 +49,10 @@ export function Sidebar() {
         <Link to="/dashboard">
           <Logo />
         </Link>
-        <AlertsBell />
+        <div className="flex items-center">
+          <LanguageSwitch />
+          <AlertsBell />
+        </div>
       </div>
 
       <nav className="flex-1 space-y-1 px-3 pt-4">
@@ -77,17 +82,17 @@ export function Sidebar() {
           }
         >
           <Settings className="h-[18px] w-[18px]" />
-          Settings
+          {t("Settings")}
         </NavLink>
         <div className="flex items-center gap-3 rounded-xl px-2 py-2">
-          <Link to="/settings" className="flex min-w-0 flex-1 items-center gap-3" title="Account settings">
+          <Link to="/settings" className="flex min-w-0 flex-1 items-center gap-3" title={t("Account settings")}>
             <Avatar user={user} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{fullName || "My account"}</p>
+              <p className="truncate text-sm font-medium">{fullName || t("My account")}</p>
               <p className="truncate text-xs text-ink-muted">{user?.email}</p>
             </div>
           </Link>
-          <button onClick={handleLogout} className="btn-icon" aria-label="Sign out" title="Sign out">
+          <button onClick={handleLogout} className="btn-icon" aria-label={t("Sign out")} title={t("Sign out")}>
             <LogOut className="h-[18px] w-[18px]" />
           </button>
         </div>
@@ -108,11 +113,12 @@ export function MobileNav() {
           <Logo />
         </Link>
         <div className="flex items-center gap-1">
+          <LanguageSwitch />
           <AlertsBell align="right" />
-          <Link to="/settings" aria-label="Account settings">
+          <Link to="/settings" aria-label={t("Account settings")}>
             <Avatar user={user} className="h-8 w-8 text-xs" />
           </Link>
-          <button onClick={handleLogout} className="btn-icon" aria-label="Sign out">
+          <button onClick={handleLogout} className="btn-icon" aria-label={t("Sign out")}>
             <LogOut className="h-[18px] w-[18px]" />
           </button>
         </div>

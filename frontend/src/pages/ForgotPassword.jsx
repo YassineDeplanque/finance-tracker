@@ -5,6 +5,7 @@ import api, { apiErrorMessage } from "../api/axios";
 import AuthLayout from "../components/AuthLayout";
 import RecoveryKeyCard from "../components/RecoveryKeyCard";
 import { Field, PasswordInput, SegmentedControl, Spinner } from "../components/ui";
+import { t } from "../i18n";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
@@ -24,7 +25,7 @@ function EmailForm({ email, setEmail, onUseKey }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!EMAIL_RE.test(email.trim())) return setError("Enter a valid email address.");
+    if (!EMAIL_RE.test(email.trim())) return setError(t("Enter a valid email address."));
     setLoading(true);
     setError("");
     try {
@@ -43,14 +44,13 @@ function EmailForm({ email, setEmail, onUseKey }) {
         <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
           <MailCheck className="mt-0.5 h-5 w-5 shrink-0" />
           <p>
-            If an account exists for <span className="font-medium">{email.trim()}</span>, we've sent a link to choose
-            a new password. It works for 30 minutes.
+            {t("If an account exists for {email}, we've sent a link to choose a new password. It works for 30 minutes.", { email: email.trim() })}
           </p>
         </div>
-        <p>Nothing after a few minutes? Check your spam folder, or use your recovery key instead.</p>
+        <p>{t("Nothing after a few minutes? Check your spam folder, or use your recovery key instead.")}</p>
         <button type="button" onClick={onUseKey} className="btn-secondary h-11 w-full">
           <KeyRound className="h-4 w-4" />
-          Use my recovery key
+          {t("Use my recovery key")}
         </button>
       </div>
     );
@@ -59,7 +59,7 @@ function EmailForm({ email, setEmail, onUseKey }) {
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>
       {error && <ErrorBox>{error}</ErrorBox>}
-      <Field label="Email" htmlFor="f-email">
+      <Field label={t("Email")} htmlFor="f-email">
         <input
           id="f-email"
           type="email"
@@ -73,7 +73,7 @@ function EmailForm({ email, setEmail, onUseKey }) {
       </Field>
       <button type="submit" className="btn-primary h-11 w-full" disabled={loading}>
         {loading && <Spinner />}
-        {loading ? "Sending…" : "Email me a link"}
+        {loading ? t("Sending…") : t("Email me a link")}
       </button>
     </form>
   );
@@ -91,9 +91,9 @@ function KeyForm({ email, setEmail }) {
   const submit = async (e) => {
     e.preventDefault();
     const found = {};
-    if (!EMAIL_RE.test(email.trim())) found.email = "Enter a valid email address.";
-    if (!key.trim()) found.key = "Enter your recovery key.";
-    if (password.length < MIN_PASSWORD) found.password = `Use at least ${MIN_PASSWORD} characters.`;
+    if (!EMAIL_RE.test(email.trim())) found.email = t("Enter a valid email address.");
+    if (!key.trim()) found.key = t("Enter your recovery key.");
+    if (password.length < MIN_PASSWORD) found.password = t("Use at least {n} characters.", { n: MIN_PASSWORD });
     setErrors(found);
     if (Object.keys(found).length) return;
 
@@ -113,11 +113,11 @@ function KeyForm({ email, setEmail }) {
     return (
       <div className="space-y-5">
         <p className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-          Your password has been changed. Your old recovery key no longer works: here is your new one.
+          {t("Your password has been changed. Your old recovery key no longer works: here is your new one.")}
         </p>
         <RecoveryKeyCard recoveryKey={newKey} email={email.trim()} />
         <Link to="/signin" className="btn-primary h-11 w-full">
-          Sign in
+          {t("Sign in")}
         </Link>
       </div>
     );
@@ -126,7 +126,7 @@ function KeyForm({ email, setEmail }) {
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>
       {error && <ErrorBox>{error}</ErrorBox>}
-      <Field label="Email" htmlFor="k-email" error={errors.email}>
+      <Field label={t("Email")} htmlFor="k-email" error={errors.email}>
         <input
           id="k-email"
           type="email"
@@ -137,7 +137,7 @@ function KeyForm({ email, setEmail }) {
           className={`input ${errors.email ? "input-error" : ""}`}
         />
       </Field>
-      <Field label="Recovery key" htmlFor="k-key" error={errors.key} hint="It starts with BT-, given when you signed up.">
+      <Field label={t("Recovery key")} htmlFor="k-key" error={errors.key} hint={t("It starts with BT-, given when you signed up.")}>
         <input
           id="k-key"
           autoComplete="off"
@@ -148,7 +148,7 @@ function KeyForm({ email, setEmail }) {
           className={`input font-mono uppercase ${errors.key ? "input-error" : ""}`}
         />
       </Field>
-      <Field label="New password" htmlFor="k-password" error={errors.password} hint={`At least ${MIN_PASSWORD} characters.`}>
+      <Field label={t("New password")} htmlFor="k-password" error={errors.password} hint={t("At least {n} characters.", { n: MIN_PASSWORD })}>
         <PasswordInput
           id="k-password"
           autoComplete="new-password"
@@ -159,7 +159,7 @@ function KeyForm({ email, setEmail }) {
       </Field>
       <button type="submit" className="btn-primary h-11 w-full" disabled={loading}>
         {loading && <Spinner />}
-        {loading ? "Saving…" : "Change my password"}
+        {loading ? t("Saving…") : t("Change my password")}
       </button>
     </form>
   );
@@ -171,13 +171,13 @@ function ForgotPassword() {
 
   return (
     <AuthLayout
-      title="Forgot your password?"
-      subtitle="Get a link by email, or use the recovery key you saved when you signed up."
+      title={t("Forgot your password?")}
+      subtitle={t("Get a link by email, or use the recovery key you saved when you signed up.")}
       footer={
         <>
-          Remembered it?{" "}
+          {t("Remembered it?")}{" "}
           <Link to="/signin" className="font-medium text-brand-600 hover:text-brand-700">
-            Sign in
+            {t("Sign in")}
           </Link>
         </>
       }
@@ -187,8 +187,8 @@ function ForgotPassword() {
           value={mode}
           onChange={setMode}
           options={[
-            { value: "email", label: "Email link", icon: <Mail className="h-4 w-4" /> },
-            { value: "key", label: "Recovery key", icon: <KeyRound className="h-4 w-4" /> },
+            { value: "email", label: t("Email link"), icon: <Mail className="h-4 w-4" /> },
+            { value: "key", label: t("Recovery key"), icon: <KeyRound className="h-4 w-4" /> },
           ]}
         />
       </div>

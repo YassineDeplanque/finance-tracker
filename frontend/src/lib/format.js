@@ -1,30 +1,23 @@
-const currency = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "EUR",
-});
+import { locale, t } from "../i18n";
 
-const compactCurrency = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "EUR",
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
+// Amounts in euros and dates, in the format of the chosen language
+// (fr: "1 234,50 €", "10 déc. 2026" · en: "€1,234.50", "10 Dec 2026").
+const formatters = {};
+const formatter = (name, options) => {
+  const key = `${locale()}:${name}`;
+  return (formatters[key] ||= new Intl.NumberFormat(locale(), { style: "currency", currency: "EUR", ...options }));
+};
 
-export const formatCurrency = (value) => currency.format(Number(value) || 0);
+export const formatCurrency = (value) => formatter("full").format(Number(value) || 0);
 
-const wholeCurrency = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-});
-
-export const formatWholeCurrency = (value) => wholeCurrency.format(Math.round(Number(value) || 0));
+export const formatWholeCurrency = (value) =>
+  formatter("whole", { maximumFractionDigits: 0 }).format(Math.round(Number(value) || 0));
 
 export const formatCompactCurrency = (value) =>
-  compactCurrency.format(Number(value) || 0);
+  formatter("compact", { notation: "compact", maximumFractionDigits: 1 }).format(Number(value) || 0);
 
 export const formatDate = (value) =>
-  new Date(value).toLocaleDateString("en-GB", {
+  new Date(value).toLocaleDateString(locale(), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -39,11 +32,11 @@ export const toInputDate = (value = new Date()) => {
 };
 
 export const PERIODS = [
-  { value: "/month", label: "This month" },
-  { value: "/three", label: "3 months" },
-  { value: "/thisyear", label: "This year" },
+  { value: "/month", get label() { return t("This month"); } },
+  { value: "/three", get label() { return t("3 months"); } },
+  { value: "/thisyear", get label() { return t("This year"); } },
   // The API's "/year" routes return every transaction.
-  { value: "/year", label: "All time" },
+  { value: "/year", get label() { return t("All time"); } },
 ];
 
 // Start (inclusive) and end (exclusive) of a period, shifted back by `offset`
@@ -64,14 +57,23 @@ export function inPeriod(list, period, offset = 0) {
   if (!range) return offset === 0 ? list : [];
   const [start, end] = range;
   const open = period === "/three" && offset === 0;
-  return list.filter((t) => {
-    const d = new Date(t.date);
+  return list.filter((tx) => {
+    const d = new Date(tx.date);
     return d >= start && (open || d < end);
   });
 }
 
+// "vs last month"… (getters: read in the current language)
+// The period inside a sentence: "Nothing spent {period}."
+export const PERIOD_PHRASE = {
+  get "/month"() { return t("this month"); },
+  get "/three"() { return t("over the last 3 months"); },
+  get "/thisyear"() { return t("this year"); },
+  get "/year"() { return t("so far"); },
+};
+
 export const COMPARE_LABEL = {
-  "/month": "last month",
-  "/three": "previous 3 months",
-  "/thisyear": "last year",
+  get "/month"() { return t("last month"); },
+  get "/three"() { return t("previous 3 months"); },
+  get "/thisyear"() { return t("last year"); },
 };

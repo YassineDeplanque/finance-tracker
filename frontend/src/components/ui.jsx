@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { Eye, EyeOff, Loader2, X } from "lucide-react";
+import { t } from "../i18n";
 
 export function LogoMark({ className = "h-8 w-8" }) {
   return (
@@ -66,7 +67,7 @@ export function PasswordInput({ id, value, onChange, invalid, ...props }) {
         type="button"
         onClick={() => setVisible((v) => !v)}
         className="absolute right-1.5 top-1/2 -translate-y-1/2 btn-icon"
-        aria-label={visible ? "Hide password" : "Show password"}
+        aria-label={visible ? t("Hide password") : t("Show password")}
       >
         {visible ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
       </button>
@@ -141,7 +142,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             </h2>
             {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
           </div>
-          <button type="button" onClick={onClose} className="btn-icon -mr-2 -mt-1" aria-label="Close">
+          <button type="button" onClick={onClose} className="btn-icon -mr-2 -mt-1" aria-label={t("Close")}>
             <X className="h-5 w-5" />
           </button>
         </div>

@@ -7,16 +7,17 @@ import { useToast } from "../context/ToastContext";
 import AuthLayout from "../components/AuthLayout";
 import RecoveryKeyCard from "../components/RecoveryKeyCard";
 import { Field, PasswordInput, Spinner } from "../components/ui";
+import { t } from "../i18n";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
 
 function validate({ name, lastname, email, password }) {
   const errors = {};
-  if (!name.trim()) errors.name = "Enter your first name.";
-  if (!lastname.trim()) errors.lastname = "Enter your last name.";
-  if (!EMAIL_RE.test(email.trim())) errors.email = "Enter a valid email address.";
-  if (password.length < MIN_PASSWORD) errors.password = `Use at least ${MIN_PASSWORD} characters.`;
+  if (!name.trim()) errors.name = t("Enter your first name.");
+  if (!lastname.trim()) errors.lastname = t("Enter your last name.");
+  if (!EMAIL_RE.test(email.trim())) errors.email = t("Enter a valid email address.");
+  if (password.length < MIN_PASSWORD) errors.password = t("Use at least {n} characters.", { n: MIN_PASSWORD });
   return errors;
 }
 
@@ -41,7 +42,7 @@ function SignUp() {
 
   const enter = ({ token, user }) => {
     login(token, user);
-    toast.success(`Welcome to BlueTrack, ${user.name || form.name.trim()}!`);
+    toast.success(t("Welcome to BlueTrack, {name}!", { name: user.name || form.name.trim() }));
     navigate("/dashboard", { replace: true });
   };
 
@@ -74,7 +75,7 @@ function SignUp() {
       }
     } catch (err) {
       if (err.response?.status === 409) {
-        setErrors({ email: "An account already exists with this email." });
+        setErrors({ email: t("An account already exists with this email.") });
       } else {
         setServerError(apiErrorMessage(err));
       }
@@ -84,12 +85,12 @@ function SignUp() {
 
   if (done) {
     return (
-      <AuthLayout title="Save your recovery key" subtitle="One last step before you start.">
+      <AuthLayout title={t("Save your recovery key")} subtitle={t("One last step before you start.")}>
         <RecoveryKeyCard
           recoveryKey={done.recoveryKey}
           email={done.user.email}
           onContinue={() => enter(done)}
-          continueLabel="Go to my dashboard"
+          continueLabel={t("Go to my dashboard")}
         />
       </AuthLayout>
     );
@@ -97,13 +98,13 @@ function SignUp() {
 
   return (
     <AuthLayout
-      title="Create your account"
-      subtitle="Start tracking your income and expenses in under a minute."
+      title={t("Create your account")}
+      subtitle={t("Start tracking your income and expenses in under a minute.")}
       footer={
         <>
-          Already have an account?{" "}
+          {t("Already have an account?")}{" "}
           <Link to="/signin" className="font-medium text-brand-600 hover:text-brand-700">
-            Sign in
+            {t("Sign in")}
           </Link>
         </>
       }
@@ -117,7 +118,7 @@ function SignUp() {
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="First name" htmlFor="name" error={errors.name}>
+          <Field label={t("First name")} htmlFor="name" error={errors.name}>
             <input
               id="name"
               autoComplete="given-name"
@@ -127,7 +128,7 @@ function SignUp() {
               className={`input ${errors.name ? "input-error" : ""}`}
             />
           </Field>
-          <Field label="Last name" htmlFor="lastname" error={errors.lastname}>
+          <Field label={t("Last name")} htmlFor="lastname" error={errors.lastname}>
             <input
               id="lastname"
               autoComplete="family-name"
@@ -138,7 +139,7 @@ function SignUp() {
           </Field>
         </div>
 
-        <Field label="Email" htmlFor="email" error={errors.email}>
+        <Field label={t("Email")} htmlFor="email" error={errors.email}>
           <input
             id="email"
             type="email"
@@ -151,10 +152,10 @@ function SignUp() {
         </Field>
 
         <Field
-          label="Password"
+          label={t("Password")}
           htmlFor="password"
           error={errors.password}
-          hint={`At least ${MIN_PASSWORD} characters.`}
+          hint={t("At least {n} characters.", { n: MIN_PASSWORD })}
         >
           <PasswordInput
             id="password"
@@ -167,7 +168,7 @@ function SignUp() {
 
         <button type="submit" className="btn-primary h-11 w-full" disabled={loading}>
           {loading && <Spinner />}
-          {loading ? "Creating your account…" : "Create account"}
+          {loading ? t("Creating your account…") : t("Create account")}
         </button>
       </form>
     </AuthLayout>

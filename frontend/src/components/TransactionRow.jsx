@@ -1,7 +1,8 @@
 import { Copy, Repeat, Trash2 } from "lucide-react";
-import { categoryMeta, incomeMeta } from "../lib/categories";
+import { categoryMeta, categoryName, incomeMeta } from "../lib/categories";
 import { formatCurrency, formatDate } from "../lib/format";
 import { useTransactionModal } from "../context/TransactionModalContext";
+import { t } from "../i18n";
 
 // Click a row to edit it. Duplicate / delete shortcuts appear on hover (desktop);
 // on mobile they live in the edit dialog.
@@ -10,8 +11,8 @@ function TransactionRow({ tx, showDate = true, actions = true }) {
   const isIncome = tx.type === "income";
   const { icon: Icon, color } = isIncome ? incomeMeta : categoryMeta(tx.label);
   // Recurring payments are titled by their own name ("Netflix"), with the category below.
-  const title = tx.name || tx.label;
-  const details = [isIncome ? "Income" : "Expense", tx.name && !isIncome && tx.label, showDate && formatDate(tx.date), tx.note]
+  const title = tx.name || (isIncome ? tx.label : categoryName(tx.label));
+  const details = [isIncome ? t("Income") : t("Expense"), tx.name && !isIncome && categoryName(tx.label), showDate && formatDate(tx.date), tx.note]
     .filter(Boolean)
     .join(" · ");
 
@@ -27,7 +28,7 @@ function TransactionRow({ tx, showDate = true, actions = true }) {
       onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && modal.edit(tx)}
       tabIndex={0}
       role="button"
-      aria-label={`Edit ${title}, ${formatCurrency(tx.amount)}`}
+      aria-label={t("Edit {title}, {amount}", { title, amount: formatCurrency(tx.amount) })}
     >
       <span
         className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
@@ -40,8 +41,8 @@ function TransactionRow({ tx, showDate = true, actions = true }) {
         <p className="flex items-center gap-1.5 text-[15px] font-medium">
           <span className="truncate">{title}</span>
           {tx.recurring_id && (
-            <span title="Added automatically from a recurring payment" className="shrink-0 text-ink-faint">
-              <Repeat className="h-3.5 w-3.5" aria-label="Recurring" />
+            <span title={t("Added automatically from a recurring payment")} className="shrink-0 text-ink-faint">
+              <Repeat className="h-3.5 w-3.5" aria-label={t("Recurring")} />
             </span>
           )}
         </p>
@@ -59,14 +60,14 @@ function TransactionRow({ tx, showDate = true, actions = true }) {
 
       {actions && (
         <div className="hidden shrink-0 gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 sm:flex">
-          <button className="btn-icon" onClick={stop(modal.duplicate)} aria-label={`Duplicate ${title}`} title="Duplicate">
+          <button className="btn-icon" onClick={stop(modal.duplicate)} aria-label={t("Duplicate {title}", { title })} title={t("Duplicate")}>
             <Copy className="h-4 w-4" />
           </button>
           <button
             className="btn-icon hover:bg-rose-50 hover:text-rose-600"
             onClick={stop(modal.remove)}
-            aria-label={`Delete ${title}`}
-            title="Delete"
+            aria-label={t("Delete {title}", { title })}
+            title={t("Delete")}
           >
             <Trash2 className="h-4 w-4" />
           </button>

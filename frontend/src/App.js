@@ -18,12 +18,16 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import NotFound from './pages/NotFound';
 import ProtectedRoutes, { GuestRoutes } from './components/ProtectedRoutes';
+import { useLang } from './i18n';
 
 function App() {
+  // Changing the language redraws every page in the new one
+  const lang = useLang();
+
   return (
     <AuthProvider>
       <ToastProvider>
-        <BrowserRouter>
+        <BrowserRouter key={lang}>
           <Routes>
             <Route element={<ProtectedRoutes />}>
               <Route element={<Layout />}>

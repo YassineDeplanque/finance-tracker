@@ -14,6 +14,7 @@ import useRecurring, {
   subscriptionColor,
 } from "../lib/recurring";
 import { Skeleton } from "./ui";
+import { t } from "../i18n";
 
 const tooltip = {
   backgroundColor: "#0b0d12",
@@ -54,17 +55,17 @@ function SubscriptionsCard({ paid, periodLabel }) {
           <Repeat className="h-5 w-5" />
         </span>
         <div className="flex-1">
-          <h2 className="font-semibold tracking-tight">Subscriptions</h2>
+          <h2 className="font-semibold tracking-tight">{t("Subscriptions")}</h2>
           <p className="text-sm text-ink-muted">
             {paused > 0
-              ? `${paused} paused subscription${paused === 1 ? "" : "s"}. Nothing running right now.`
+              ? t(paused === 1 ? "1 paused subscription. Nothing running right now." : "{n} paused subscriptions. Nothing running right now.", { n: paused })
               : paid > 0
-              ? `You paid ${formatCurrency(paid)} in subscriptions ${periodLabel}. Add them by name to see each one here.`
-              : "Add Netflix, Spotify, your gym… by name: each one shows up here, with its next payment."}
+              ? t("You paid {amount} in subscriptions {period}. Add them by name to see each one here.", { amount: formatCurrency(paid), period: periodLabel })
+              : t("Add Netflix, Spotify, your gym… by name: each one shows up here, with its next payment.")}
           </p>
         </div>
         <Link to="/recurring" className="btn-secondary">
-          <Plus className="h-4 w-4" /> Add subscriptions
+          <Plus className="h-4 w-4" /> {t("Add subscriptions")}
         </Link>
       </section>
     );
@@ -74,14 +75,14 @@ function SubscriptionsCard({ paid, periodLabel }) {
     <section className="card mt-6 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold tracking-tight">Subscriptions</h2>
+          <h2 className="font-semibold tracking-tight">{t("Subscriptions")}</h2>
           <p className="mt-0.5 text-sm text-ink-muted">
-            <span className="font-medium text-ink tabular-nums">{formatCurrency(perMonth)}</span> per month ·{" "}
-            {subs.length} active
-            {paused > 0 && ` · ${paused} paused`}
+            <span className="font-medium text-ink tabular-nums">{formatCurrency(perMonth)}</span> {t("per month")} ·{" "}
+            {t("{n} active", { n: subs.length })}
+            {paused > 0 && ` · ${t("{n} paused", { n: paused })}`}
             {paid > 0 && (
               <>
-                {" "}· <span className="tabular-nums">{formatCurrency(paid)}</span> paid {periodLabel}
+                {" "}· <span className="tabular-nums">{formatCurrency(paid)}</span> {t("paid {period}", { period: periodLabel })}
               </>
             )}
           </p>
@@ -89,11 +90,11 @@ function SubscriptionsCard({ paid, periodLabel }) {
         <div className="flex items-center gap-3">
           {dueSoon > 0 && (
             <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
-              {dueSoon} due this week
+              {t("{n} due this week", { n: dueSoon })}
             </span>
           )}
           <Link to="/recurring" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700">
-            Manage <ArrowRight className="h-4 w-4" />
+            {t("Manage")} <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       </div>
@@ -124,10 +125,10 @@ function SubscriptionsCard({ paid, periodLabel }) {
                   callbacks: {
                     label: (c) => {
                       const r = subs[c.dataIndex];
-                      const real = r.frequency === "monthly" ? "" : ` (${formatCurrency(r.amount)} per ${PER[r.frequency]})`;
-                      return ` ${formatCurrency(r.monthly)} per month${real}`;
+                      const real = r.frequency === "monthly" ? "" : ` (${t("{amount} per {per}", { amount: formatCurrency(r.amount), per: PER[r.frequency] })})`;
+                      return ` ${formatCurrency(r.monthly)} ${t("per month")}${real}`;
                     },
-                    afterLabel: (c) => ` Next: ${formatDate(dayToDate(subs[c.dataIndex].next_date))}`,
+                    afterLabel: (c) => ` ${t("Next: {date}", { date: formatDate(dayToDate(subs[c.dataIndex].next_date)) })}`,
                   },
                 },
               },
@@ -150,7 +151,7 @@ function SubscriptionsCard({ paid, periodLabel }) {
 
         {/* Next payments */}
         <div className="lg:col-span-2">
-          <p className="text-[13px] font-medium text-ink-muted">Next payments</p>
+          <p className="text-[13px] font-medium text-ink-muted">{t("Next payments")}</p>
           <ul className="mt-2 divide-y divide-line">
             {byDate.map((r) => {
               const days = daysUntil(r.next_date);

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import api, { apiErrorMessage } from "../api/axios";
+import { t } from "../i18n";
 
 // Monthly budgets per expense category: [{ category, amount }]
 export default function useBudgets() {
@@ -13,7 +14,7 @@ export default function useBudgets() {
       const res = await api.get("/budget");
       setBudgets(res.data.map((b) => ({ category: b.category, amount: Number(b.amount) })));
     } catch (err) {
-      setError(apiErrorMessage(err, "Couldn't load your budgets."));
+      setError(apiErrorMessage(err, t("Couldn't load your budgets.")));
     } finally {
       setLoading(false);
     }

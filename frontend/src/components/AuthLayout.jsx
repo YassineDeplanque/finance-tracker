@@ -1,20 +1,25 @@
 import { Link } from "react-router-dom";
 import { TrendingUp, ShieldCheck, PieChart } from "lucide-react";
 import { Logo } from "./ui";
+import LanguageSwitch from "./LanguageSwitch";
+import { t } from "../i18n";
 
 const POINTS = [
-  { icon: TrendingUp, text: "See where your money goes, month after month" },
-  { icon: PieChart, text: "Spending broken down by category, automatically" },
-  { icon: ShieldCheck, text: "Passwords hashed with Argon2, your data stays yours" },
+  { icon: TrendingUp, get text() { return t("See where your money goes, month after month"); } },
+  { icon: PieChart, get text() { return t("Spending broken down by category, automatically"); } },
+  { icon: ShieldCheck, get text() { return t("Passwords hashed with Argon2, your data stays yours"); } },
 ];
 
 function AuthLayout({ title, subtitle, children, footer }) {
   return (
     <div className="grid min-h-screen bg-white lg:grid-cols-[1fr_minmax(0,560px)]">
       <div className="flex flex-col px-6 py-6 sm:px-10">
-        <Link to="/" className="self-start" aria-label="BlueTrack home">
-          <Logo />
-        </Link>
+        <div className="flex items-center justify-between">
+          <Link to="/" aria-label={t("BlueTrack home")}>
+            <Logo />
+          </Link>
+          <LanguageSwitch />
+        </div>
 
         <div className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-sm animate-slide-up">
@@ -38,9 +43,9 @@ function AuthLayout({ title, subtitle, children, footer }) {
         <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-brand-400/40 blur-3xl" />
 
         <div className="relative">
-          <p className="text-sm font-medium uppercase tracking-[0.14em] text-brand-200">Personal finance</p>
+          <p className="text-sm font-medium uppercase tracking-[0.14em] text-brand-200">{t("Personal finance")}</p>
           <h2 className="mt-4 max-w-md text-[34px] font-semibold leading-tight tracking-tight text-white">
-            Clarity on every euro you earn and spend.
+            {t("Clarity on every euro you earn and spend.")}
           </h2>
         </div>
 

@@ -19,10 +19,11 @@ import { useAuth } from "../context/AuthContext";
 import { useTransactionModal } from "../context/TransactionModalContext";
 import useTransactions from "../lib/useTransactions";
 import useBudgets, { spentByCategory } from "../lib/useBudgets";
-import { categoryMeta } from "../lib/categories";
+import { categoryMeta, categoryName } from "../lib/categories";
 import {
   COMPARE_LABEL,
   PERIODS,
+  PERIOD_PHRASE,
   formatCompactCurrency,
   formatCurrency,
   formatWholeCurrency,
@@ -35,16 +36,22 @@ import SubscriptionsCard from "../components/SubscriptionsCard";
 import ForecastCard from "../components/ForecastCard";
 import { isSubscription } from "../lib/recurring";
 import { EmptyState, Kbd, PageHeader, SegmentedControl, Skeleton } from "../components/ui";
+import { t as tr, locale } from "../i18n";
 
 const greeting = () => {
   const h = new Date().getHours();
-  if (h < 12) return "Good morning";
-  if (h < 18) return "Good afternoon";
-  return "Good evening";
+  if (h < 12) return tr("Good morning");
+  if (h < 18) return tr("Good afternoon");
+  return tr("Good evening");
 };
 
 // "11,99 € paid this month" / "paid over 3 months" / "paid in total"
-const PAID_LABEL = { "/month": "this month", "/three": "over 3 months", "/thisyear": "this year", "/year": "in total" };
+const PAID_LABEL = {
+  get "/month"() { return tr("this month"); },
+  get "/three"() { return tr("over 3 months"); },
+  get "/thisyear"() { return tr("this year"); },
+  get "/year"() { return tr("in total"); },
+};
 
 const sum = (list) => list.reduce((s, t) => s + t.amount, 0);
 
@@ -76,7 +83,7 @@ function buildCashFlow(income, expenses, period) {
   const labels = keys.map((k) =>
     byDay
       ? String(Number(k.slice(8)))
-      : new Date(`${k}-01T00:00:00`).toLocaleDateString("en-GB", { month: "short", year: "2-digit" })
+      : new Date(`${k}-01T00:00:00`).toLocaleDateString(locale(), { month: "short", year: "2-digit" })
   );
   return {
     labels,
@@ -102,7 +109,7 @@ function Delta({ current, previous, label, higherIsGood }) {
         {rounded > 0 ? "+" : ""}
         {rounded}%
       </span>
-      vs {label}
+      {tr("vs {label}", { label })}
     </span>
   );
 }
@@ -153,7 +160,7 @@ function Dashboard() {
   const totalExpenses = sum(expenses);
   const balance = totalIncome - totalExpenses;
   const savingsRate = totalIncome > 0 ? Math.round((balance / totalIncome) * 100) : null;
-  const periodLabel = PERIODS.find((p) => p.value === period)?.label.toLowerCase();
+  const periodPhrase = PERIOD_PHRASE[period];
   const compareLabel = COMPARE_LABEL[period];
 
   const flow = useMemo(() => buildCashFlow(income, expenses, period), [income, expenses, period]);
@@ -176,7 +183,7 @@ function Dashboard() {
     const map = {};
     // only those filed under "Subscriptions", so the lines add up to that category
     subTx.filter((t) => t.label === "Subscriptions").forEach((t) => {
-      const name = t.name || t.note || "Unnamed";
+      const name = t.name || t.note || tr("Unnamed");
       map[name] = (map[name] || 0) + t.amount;
     });
     return Object.entries(map).sort((a, b) => b[1] - a[1]);
@@ -210,13 +217,13 @@ function Dashboard() {
     <>
       <PageHeader
         title={`${greeting()}${user?.name ? `, ${user.name}` : ""}`}
-        subtitle="Here's how your finances are looking."
+        subtitle={tr("Here's how your finances are looking.")}
         actions={
           <>
             <SegmentedControl options={PERIODS} value={period} onChange={setPeriod} />
-            <button className="btn-primary" onClick={() => modal.add()} aria-label="Add transaction">
+            <button className="btn-primary" onClick={() => modal.add()} aria-label={tr("Add transaction")}>
               <Plus className="h-4 w-4" />
-              <span className="hidden sm:inline">Add transaction</span>
+              <span className="hidden sm:inline">{tr("Add transaction")}</span>
               <Kbd>N</Kbd>
             </button>
           </>
@@ -227,23 +234,23 @@ function Dashboard() {
         <div className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {error}
           <button className="btn-secondary h-8" onClick={reload}>
-            <RefreshCw className="h-3.5 w-3.5" /> Retry
+            <RefreshCw className="h-3.5 w-3.5" /> {tr("Retry")}
           </button>
         </div>
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <StatCard
-          label="Balance"
+          label={tr("Balance")}
           className="col-span-2 sm:col-span-1"
           value={formatCurrency(balance)}
           icon={PiggyBank}
           tone="bg-brand-50 text-brand-600"
           loading={loading}
-          sub={<p className="mt-1">{savingsRate !== null ? `${savingsRate}% of income saved` : `Over ${periodLabel}`}</p>}
+          sub={<p className="mt-1">{savingsRate !== null ? tr("{n}% of income saved", { n: savingsRate }) : periodPhrase}</p>}
         />
         <StatCard
-          label="Income"
+          label={tr("Income")}
           value={formatCurrency(totalIncome)}
           icon={ArrowDownLeft}
           tone="bg-emerald-50 text-emerald-600"
@@ -252,12 +259,12 @@ function Dashboard() {
             compareLabel && prevIncome ? (
               <Delta current={totalIncome} previous={prevIncome} label={compareLabel} higherIsGood />
             ) : (
-              <p className="mt-1">{income.length} transaction{income.length === 1 ? "" : "s"}</p>
+              <p className="mt-1">{tr(income.length === 1 ? "1 transaction" : "{n} transactions", { n: income.length })}</p>
             )
           }
         />
         <StatCard
-          label="Expenses"
+          label={tr("Expenses")}
           value={formatCurrency(totalExpenses)}
           icon={ArrowUpRight}
           tone="bg-rose-50 text-rose-600"
@@ -266,7 +273,7 @@ function Dashboard() {
             compareLabel && prevExpenses ? (
               <Delta current={totalExpenses} previous={prevExpenses} label={compareLabel} higherIsGood={false} />
             ) : (
-              <p className="mt-1">{expenses.length} transaction{expenses.length === 1 ? "" : "s"}</p>
+              <p className="mt-1">{tr(expenses.length === 1 ? "1 transaction" : "{n} transactions", { n: expenses.length })}</p>
             )
           }
         />
@@ -278,11 +285,11 @@ function Dashboard() {
         <div className="card mt-6">
           <EmptyState
             icon={BarChart3}
-            title={`No transactions ${period === "/year" ? "yet" : `for ${periodLabel}`}`}
-            text="Add your first income or expense and your charts will appear here."
+            title={period === "/year" ? tr("No transactions yet") : tr("No transactions {period}", { period: periodPhrase })}
+            text={tr("Add your first income or expense and your charts will appear here.")}
             action={
               <button className="btn-primary" onClick={() => modal.add()}>
-                <Plus className="h-4 w-4" /> Add a transaction
+                <Plus className="h-4 w-4" /> {tr("Add a transaction")}
               </button>
             }
           />
@@ -293,17 +300,17 @@ function Dashboard() {
             {/* CASH FLOW */}
             <section className="card p-5 sm:p-6 xl:col-span-3">
               <div className="flex items-center justify-between">
-                <h2 className="font-semibold tracking-tight">Cash flow</h2>
+                <h2 className="font-semibold tracking-tight">{tr("Cash flow")}</h2>
                 <div className="flex items-center gap-4 text-[13px] text-ink-muted">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Income
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> {tr("Income")}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-rose-400" /> Expenses
+                    <span className="h-2.5 w-2.5 rounded-full bg-rose-400" /> {tr("Expenses")}
                   </span>
                   {hasSubs && (
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-purple-500" /> Subscriptions
+                      <span className="h-2.5 w-2.5 rounded-full bg-purple-500" /> {tr("Subscriptions")}
                     </span>
                   )}
                 </div>
@@ -316,10 +323,10 @@ function Dashboard() {
                     data={{
                       labels: flow.labels,
                       datasets: [
-                        { label: "Income", data: flow.income, backgroundColor: "#10b981", borderRadius: 4, maxBarThickness: 18, stack: "in" },
-                        { label: "Expenses", data: flow.expenses, backgroundColor: "#fb7185", borderRadius: 4, maxBarThickness: 18, stack: "out" },
+                        { label: tr("Income"), data: flow.income, backgroundColor: "#10b981", borderRadius: 4, maxBarThickness: 18, stack: "in" },
+                        { label: tr("Expenses"), data: flow.expenses, backgroundColor: "#fb7185", borderRadius: 4, maxBarThickness: 18, stack: "out" },
                         ...(hasSubs
-                          ? [{ label: "Subscriptions", data: flow.subscriptions, backgroundColor: "#a855f7", borderRadius: 4, maxBarThickness: 18, stack: "out" }]
+                          ? [{ label: tr("Subscriptions"), data: flow.subscriptions, backgroundColor: "#a855f7", borderRadius: 4, maxBarThickness: 18, stack: "out" }]
                           : []),
                       ],
                     }}
@@ -358,17 +365,17 @@ function Dashboard() {
 
             {/* SPENDING BY CATEGORY */}
             <section className="card p-5 sm:p-6 xl:col-span-2">
-              <h2 className="font-semibold tracking-tight">Spending by category</h2>
+              <h2 className="font-semibold tracking-tight">{tr("Spending by category")}</h2>
               {loading ? (
                 <Skeleton className="mx-auto mt-6 h-40 w-40 rounded-full" />
               ) : categories.length === 0 ? (
-                <EmptyState icon={Receipt} title="No expenses" text={`Nothing spent over ${periodLabel}.`} />
+                <EmptyState icon={Receipt} title={tr("No expenses")} text={tr("Nothing spent {period}.", { period: periodPhrase })} />
               ) : (
                 <>
                   <div className="relative mx-auto mt-5 h-44 w-44">
                     <Doughnut
                       data={{
-                        labels: categories.map((c) => c.name),
+                        labels: categories.map((c) => categoryName(c.name)),
                         datasets: [
                           {
                             data: categories.map((c) => c.amount),
@@ -388,7 +395,7 @@ function Dashboard() {
                       }}
                     />
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="text-xs text-ink-muted">Spent</span>
+                      <span className="text-xs text-ink-muted">{tr("Spent")}</span>
                       <span className="text-lg font-semibold tabular-nums">{formatWholeCurrency(totalExpenses)}</span>
                     </div>
                   </div>
@@ -397,7 +404,7 @@ function Dashboard() {
                       <li key={c.name} className="text-sm">
                         <div className="flex items-center gap-3">
                           <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
-                          <span className="flex-1 truncate text-ink-soft">{c.name}</span>
+                          <span className="flex-1 truncate text-ink-soft">{categoryName(c.name)}</span>
                           <span className="text-ink-muted tabular-nums">
                             {Math.round((c.amount / totalExpenses) * 100)}%
                           </span>
@@ -427,9 +434,9 @@ function Dashboard() {
             {/* RECENT */}
             <section className="card overflow-hidden xl:col-span-3">
               <div className="flex items-center justify-between px-5 pb-2 pt-5 sm:px-6">
-                <h2 className="font-semibold tracking-tight">Recent transactions</h2>
+                <h2 className="font-semibold tracking-tight">{tr("Recent transactions")}</h2>
                 <Link to="/transactions" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700">
-                  View all <ArrowRight className="h-4 w-4" />
+                  {tr("View all")} <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
               {loading ? (
@@ -450,16 +457,16 @@ function Dashboard() {
             {/* BUDGETS */}
             <section className="card p-5 sm:p-6 xl:col-span-2">
               <div className="flex items-center justify-between">
-                <h2 className="font-semibold tracking-tight">Budgets this month</h2>
+                <h2 className="font-semibold tracking-tight">{tr("Budgets this month")}</h2>
                 <Link to="/budgets" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700">
-                  {budgets.length ? "Manage" : "Set up"} <ArrowRight className="h-4 w-4" />
+                  {budgets.length ? tr("Manage") : tr("Set up")} <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
               {budgetRows.length === 0 ? (
                 <EmptyState
                   icon={Target}
-                  title="No budgets yet"
-                  text="Set a monthly limit per category to keep your spending in check."
+                  title={tr("No budgets yet")}
+                  text={tr("Set a monthly limit per category to keep your spending in check.")}
                 />
               ) : (
                 <div className="mt-5 space-y-5">

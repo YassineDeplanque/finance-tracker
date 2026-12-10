@@ -4,27 +4,30 @@ import { ArrowLeftRight, Download, Plus, RefreshCw, Search, SearchX, Upload } fr
 import { useTransactionModal } from "../context/TransactionModalContext";
 import useTransactions from "../lib/useTransactions";
 import { exportTransactionsCsv } from "../lib/csv";
-import { PERIODS, formatCurrency, toInputDate } from "../lib/format";
+import { PERIODS, PERIOD_PHRASE, formatCurrency, toInputDate } from "../lib/format";
+import { categoryName } from "../lib/categories";
 import TransactionRow from "../components/TransactionRow";
 import { EmptyState, Kbd, PageHeader, SegmentedControl, Skeleton } from "../components/ui";
+import { t as tr, locale } from "../i18n";
 
 const TYPES = [
-  { value: "all", label: "All" },
-  { value: "income", label: "Income" },
-  { value: "expense", label: "Expenses" },
+  { value: "all", get label() { return tr("All"); } },
+  { value: "income", get label() { return tr("Income"); } },
+  { value: "expense", get label() { return tr("Expenses"); } },
 ];
 
 const dayLabel = (key) => {
   const today = toInputDate();
   const yesterday = toInputDate(new Date(Date.now() - 864e5));
-  if (key === today) return "Today";
-  if (key === yesterday) return "Yesterday";
-  return new Date(`${key}T00:00:00`).toLocaleDateString("en-GB", {
+  if (key === today) return tr("Today");
+  if (key === yesterday) return tr("Yesterday");
+  const label = new Date(`${key}T00:00:00`).toLocaleDateString(locale(), {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
   });
+  return label.charAt(0).toUpperCase() + label.slice(1);
 };
 
 function Transactions() {
@@ -42,6 +45,7 @@ function Transactions() {
         (t) =>
           !q ||
           t.label.toLowerCase().includes(q) ||
+          categoryName(t.label).toLowerCase().includes(q) ||
           t.name.toLowerCase().includes(q) ||
           t.note.toLowerCase().includes(q) ||
           String(t.amount).includes(q.replace(",", "."))
@@ -60,34 +64,35 @@ function Transactions() {
   }, [visible]);
 
   const periodLabel = PERIODS.find((p) => p.value === period)?.label.toLowerCase();
+  const periodPhrase = PERIOD_PHRASE[period];
   const hasAny = income.length + expenses.length > 0;
 
   const handleExport = () => {
-    const slug = periodLabel.replace(/\s+/g, "-");
+    const slug = periodLabel.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-");
     exportTransactionsCsv(visible, `bluetrack-${slug}-${toInputDate()}.csv`);
   };
 
   return (
     <>
       <PageHeader
-        title="Transactions"
-        subtitle="Every income and expense, in one place."
+        title={tr("Transactions")}
+        subtitle={tr("Every income and expense, in one place.")}
         actions={
           <>
-            <Link to="/import" className="btn-secondary" aria-label="Import a bank statement" title="Import a bank statement">
-              <Upload className="h-4 w-4" /> <span className="hidden sm:inline">Import</span>
+            <Link to="/import" className="btn-secondary" aria-label={tr("Import a bank statement")} title={tr("Import a bank statement")}>
+              <Upload className="h-4 w-4" /> <span className="hidden sm:inline">{tr("Import")}</span>
             </Link>
             <button
               className="btn-secondary"
               onClick={handleExport}
               disabled={loading || visible.length === 0}
-              aria-label="Export CSV"
-              title="Export CSV"
+              aria-label={tr("Export CSV")}
+              title={tr("Export CSV")}
             >
-              <Download className="h-4 w-4" /> <span className="hidden sm:inline">Export CSV</span>
+              <Download className="h-4 w-4" /> <span className="hidden sm:inline">{tr("Export CSV")}</span>
             </button>
             <button className="btn-primary" onClick={() => modal.add()}>
-              <Plus className="h-4 w-4" /> Add transaction <Kbd>N</Kbd>
+              <Plus className="h-4 w-4" /> {tr("Add transaction")} <Kbd>N</Kbd>
             </button>
           </>
         }
@@ -96,9 +101,9 @@ function Transactions() {
       {/* SUMMARY */}
       <div className="mb-6 grid grid-cols-3 divide-x divide-line overflow-hidden rounded-2xl border border-line bg-white shadow-card">
         {[
-          { label: "Income", value: totalIncome, tone: "text-emerald-600" },
-          { label: "Expenses", value: totalExpenses, tone: "text-ink" },
-          { label: "Net", value: totalIncome - totalExpenses, tone: totalIncome - totalExpenses < 0 ? "text-rose-600" : "text-ink" },
+          { label: tr("Income"), value: totalIncome, tone: "text-emerald-600" },
+          { label: tr("Expenses"), value: totalExpenses, tone: "text-ink" },
+          { label: tr("Net"), value: totalIncome - totalExpenses, tone: totalIncome - totalExpenses < 0 ? "text-rose-600" : "text-ink" },
         ].map((s) => (
           <div key={s.label} className="px-4 py-4 sm:px-6">
             <p className="text-[13px] text-ink-muted">{s.label}</p>
@@ -124,9 +129,9 @@ function Transactions() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search name, category, note, amount"
+              placeholder={tr("Search name, category, note, amount")}
               className="input h-9 pl-9 text-sm"
-              aria-label="Search transactions"
+              aria-label={tr("Search transactions")}
             />
           </div>
         </div>
@@ -134,9 +139,9 @@ function Transactions() {
         {error ? (
           <EmptyState
             icon={RefreshCw}
-            title="Couldn't load transactions"
+            title={tr("Couldn't load transactions")}
             text={error}
-            action={<button className="btn-secondary" onClick={reload}>Try again</button>}
+            action={<button className="btn-secondary" onClick={reload}>{tr("Try again")}</button>}
           />
         ) : loading ? (
           <div className="space-y-3 p-5">
@@ -147,16 +152,16 @@ function Transactions() {
         ) : !hasAny ? (
           <EmptyState
             icon={ArrowLeftRight}
-            title={`No transactions ${period === "/year" ? "yet" : `for ${periodLabel}`}`}
-            text="Add an income or an expense to start tracking your budget."
+            title={period === "/year" ? tr("No transactions yet") : tr("No transactions {period}", { period: periodPhrase })}
+            text={tr("Add an income or an expense to start tracking your budget.")}
             action={
               <button className="btn-primary" onClick={() => modal.add()}>
-                <Plus className="h-4 w-4" /> Add transaction
+                <Plus className="h-4 w-4" /> {tr("Add transaction")}
               </button>
             }
           />
         ) : groups.length === 0 ? (
-          <EmptyState icon={SearchX} title="No matching transactions" text="Try another search or filter." />
+          <EmptyState icon={SearchX} title={tr("No matching transactions")} text={tr("Try another search or filter.")} />
         ) : (
           <div>
             {groups.map(([day, list]) => (

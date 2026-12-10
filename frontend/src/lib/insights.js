@@ -11,6 +11,8 @@ import {
   todayDay,
 } from "./recurring";
 import { budgetStatus, spentByCategory } from "./useBudgets";
+import { categoryName } from "./categories";
+import { t as tr, locale } from "../i18n";
 
 const pad = (n) => String(n).padStart(2, "0");
 const dayOf = (t) => toInputDate(t.date);
@@ -24,7 +26,10 @@ const median = (values) => {
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 
 export const monthLabel = (ym, style = "long") =>
-  new Date(`${ym}-01T12:00:00`).toLocaleDateString("en-GB", { month: style, year: "numeric" });
+  new Date(`${ym}-01T12:00:00`).toLocaleDateString(locale(), { month: style, year: "numeric" });
+
+// Month alone: "November" / "novembre"
+export const monthName = (ym) => new Date(`${ym}-01T12:00:00`).toLocaleDateString(locale(), { month: "long" });
 
 export const shiftMonth = (ym, n) => {
   const [y, m] = ym.split("-").map(Number);
@@ -170,8 +175,8 @@ export function buildAlerts({ income, expenses, budgets, rules, forecast, detect
         id: `budget-over-${month}-${b.category}`,
         tone: "danger",
         kind: "budget",
-        title: `${b.category} budget exceeded`,
-        text: `${formatCurrency(s)} spent of ${formatCurrency(b.amount)} this month.`,
+        title: tr("{category} budget exceeded", { category: categoryName(b.category) }),
+        text: tr("{spent} spent of {budget} this month.", { spent: formatCurrency(s), budget: formatCurrency(b.amount) }),
         to: "/budgets",
       });
     } else if (tone === "close") {
@@ -179,8 +184,8 @@ export function buildAlerts({ income, expenses, budgets, rules, forecast, detect
         id: `budget-close-${month}-${b.category}`,
         tone: "warning",
         kind: "budget",
-        title: `${b.category} budget almost used`,
-        text: `${formatCurrency(s)} of ${formatCurrency(b.amount)}, ${formatCurrency(b.amount - s)} left.`,
+        title: tr("{category} budget almost used", { category: categoryName(b.category) }),
+        text: tr("{spent} of {budget}, {left} left.", { spent: formatCurrency(s), budget: formatCurrency(b.amount), left: formatCurrency(b.amount - s) }),
         to: "/budgets",
       });
     }
@@ -192,8 +197,8 @@ export function buildAlerts({ income, expenses, budgets, rules, forecast, detect
       id: `forecast-${month}`,
       tone: "danger",
       kind: "forecast",
-      title: "This month may end in the red",
-      text: `Around ${formatCurrency(forecast.projected)} at the end of the month at this pace.`,
+      title: tr("This month may end in the red"),
+      text: tr("Around {amount} at the end of the month at this pace.", { amount: formatCurrency(forecast.projected) }),
       to: "/dashboard",
     });
   }
@@ -219,7 +224,7 @@ export function buildAlerts({ income, expenses, budgets, rules, forecast, detect
       id: `price-${merchantKey(name)}-${dayOf(last)}`,
       tone: "warning",
       kind: "price",
-      title: `${name} went up`,
+      title: tr("{name} went up", { name }),
       text: `${formatCurrency(prev.amount)} → ${formatCurrency(last.amount)} (+${pct}%).`,
       to: "/recurring",
     });
@@ -241,8 +246,10 @@ export function buildAlerts({ income, expenses, budgets, rules, forecast, detect
         id: `unusual-${t.id}`,
         tone: "warning",
         kind: "unusual",
-        title: `Unusual ${t.label.toLowerCase()} expense`,
-        text: `${formatCurrency(t.amount)}${merchantOf(t) ? ` at ${merchantOf(t)}` : ""}, usually about ${formatCurrency(typical)}.`,
+        title: tr("Unusual {category} expense", { category: categoryName(t.label).toLowerCase() }),
+        text: merchantOf(t)
+          ? tr("{amount} at {merchant}, usually about {typical}.", { amount: formatCurrency(t.amount), merchant: merchantOf(t), typical: formatCurrency(typical) })
+          : tr("{amount}, usually about {typical}.", { amount: formatCurrency(t.amount), typical: formatCurrency(typical) }),
         to: "/transactions",
       });
     });
@@ -257,8 +264,8 @@ export function buildAlerts({ income, expenses, budgets, rules, forecast, detect
         id: `due-${r.id}-${r.next_date}`,
         tone: "info",
         kind: "due",
-        title: `${r.name} ${days === 1 ? "tomorrow" : "in 2 days"}`,
-        text: `${formatCurrency(r.amount)} will be added on its due date.`,
+        title: days === 1 ? tr("{name} tomorrow", { name: r.name }) : tr("{name} in 2 days", { name: r.name }),
+        text: tr("{amount} will be added on its due date.", { amount: formatCurrency(r.amount) }),
         to: "/recurring",
       });
     });
@@ -269,8 +276,8 @@ export function buildAlerts({ income, expenses, budgets, rules, forecast, detect
       id: `detected-${detected.map((d) => d.key).sort().join("+")}`,
       tone: "info",
       kind: "detected",
-      title: detected.length === 1 ? `${detected[0].name} looks like a subscription` : `${detected.length} possible subscriptions found`,
-      text: "Track them to see them coming and spot price rises.",
+      title: detected.length === 1 ? tr("{name} looks like a subscription", { name: detected[0].name }) : tr("{n} possible subscriptions found", { n: detected.length }),
+      text: tr("Track them to see them coming and spot price rises."),
       to: "/recurring",
     });
   }
@@ -286,8 +293,8 @@ export function buildAlerts({ income, expenses, budgets, rules, forecast, detect
       id: `recap-${prevMonth}`,
       tone: "info",
       kind: "recap",
-      title: `Your ${monthLabel(prevMonth, "long").split(" ")[0]} recap is ready`,
-      text: "Where your money went last month, in one page.",
+      title: tr("Your {month} recap is ready", { month: monthName(prevMonth) }),
+      text: tr("Where your money went last month, in one page."),
       to: `/recap?month=${prevMonth}`,
     });
   }

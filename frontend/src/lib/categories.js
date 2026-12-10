@@ -13,6 +13,7 @@ import {
   CircleDashed,
   Wallet,
 } from "lucide-react";
+import { t } from "../i18n";
 
 export const EXPENSE_CATEGORIES = [
   "Housing",
@@ -55,3 +56,7 @@ export const categoryMeta = (name, index = 0) =>
   };
 
 export const incomeMeta = { icon: Wallet, color: "#10b981" };
+
+// Shown name of a category. Categories are stored in English; the user's own
+// categories (not in the list) are shown as typed.
+export const categoryName = (name) => t(name);

@@ -7,6 +7,7 @@ import { useToast } from "../context/ToastContext";
 import { TransactionModalProvider } from "../context/TransactionModalContext";
 import { InsightsProvider } from "../context/InsightsContext";
 import { runRecurring } from "../lib/recurring";
+import { t } from "../i18n";
 
 function Layout() {
   const { updateUser } = useAuth();
@@ -23,7 +24,7 @@ function Layout() {
   // Add the recurring payments (rent, subscriptions…) that fell due since the last visit.
   useEffect(() => {
     runRecurring()
-      .then((n) => n > 0 && toast.success(`${n} recurring payment${n === 1 ? "" : "s"} added to your transactions`))
+      .then((n) => n > 0 && toast.success(t(n === 1 ? "1 recurring payment added to your transactions" : "{n} recurring payments added to your transactions", { n })))
       .catch(() => {});
   }, [toast]);
 

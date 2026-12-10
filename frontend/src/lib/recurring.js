@@ -1,28 +1,33 @@
 import { useCallback, useEffect, useState } from "react";
 import api, { apiErrorMessage } from "../api/axios";
 import { notifyTransactionsChanged } from "./useTransactions";
+import { t } from "../i18n";
 
 export const KIND_OPTIONS = [
-  { value: "subscription", label: "Subscription" },
-  { value: "bill", label: "Bill" },
-  { value: "income", label: "Income" },
+  { value: "subscription", get label() { return t("Subscription"); } },
+  { value: "bill", get label() { return t("Bill"); } },
+  { value: "income", get label() { return t("Income"); } },
 ];
 
 export const KIND_SECTIONS = [
-  { kind: "subscription", title: "Subscriptions", empty: "Netflix, Spotify, gym…" },
-  { kind: "bill", title: "Bills", empty: "Rent, electricity, internet, insurance…" },
-  { kind: "income", title: "Income", empty: "Salary, rent received, allowance…" },
+  { kind: "subscription", get title() { return t("Subscriptions"); }, get empty() { return t("Netflix, Spotify, gym…"); } },
+  { kind: "bill", get title() { return t("Bills"); }, get empty() { return t("Rent, electricity, internet, insurance…"); } },
+  { kind: "income", get title() { return t("Income"); }, get empty() { return t("Salary, rent received, allowance…"); } },
 ];
 
 export const FREQUENCY_OPTIONS = [
-  { value: "weekly", label: "Weekly" },
-  { value: "monthly", label: "Monthly" },
-  { value: "yearly", label: "Yearly" },
+  { value: "weekly", get label() { return t("Weekly"); } },
+  { value: "monthly", get label() { return t("Monthly"); } },
+  { value: "yearly", get label() { return t("Yearly"); } },
 ];
 
-export const PER = { weekly: "week", monthly: "month", yearly: "year" };
+export const PER = {
+  get weekly() { return t("week"); },
+  get monthly() { return t("month"); },
+  get yearly() { return t("year"); },
+};
 
-// One click presets: name + category
+// One click presets: name + category (names shown and saved in the current language: t(name))
 export const SUGGESTIONS = {
   subscription: [
     ["Netflix", "Subscriptions"],
@@ -130,7 +135,7 @@ export default function useRecurring() {
       const res = await api.get("/recurring");
       setRules(res.data.map(normalise));
     } catch (err) {
-      setError(apiErrorMessage(err, "Couldn't load your recurring payments."));
+      setError(apiErrorMessage(err, t("Couldn't load your recurring payments.")));
     } finally {
       setLoading(false);
     }
@@ -193,7 +198,7 @@ export const daysUntil = (day) =>
 
 export const dueLabel = (day) => {
   const n = daysUntil(day);
-  if (n <= 0) return "Today";
-  if (n === 1) return "Tomorrow";
-  return `In ${n} days`;
+  if (n <= 0) return t("Today");
+  if (n === 1) return t("Tomorrow");
+  return t("In {n} days", { n });
 };

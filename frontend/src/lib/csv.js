@@ -1,4 +1,6 @@
 import { toInputDate } from "./format";
+import { categoryName } from "./categories";
+import { t } from "../i18n";
 
 // French Excel friendly: ";" separator, decimal comma, UTF-8 BOM.
 const cell = (value) => {
@@ -7,14 +9,14 @@ const cell = (value) => {
 };
 
 export function exportTransactionsCsv(list, filename) {
-  const header = ["Date", "Type", "Name", "Category / Source", "Amount", "Note"];
-  const rows = list.map((t) => [
-    toInputDate(t.date),
-    t.type === "income" ? "Income" : "Expense",
-    t.name || "",
-    t.label,
-    (t.type === "income" ? t.amount : -t.amount).toFixed(2).replace(".", ","),
-    t.note,
+  const header = [t("Date"), t("Type"), t("Name"), t("Category / Source"), t("Amount"), t("Note")];
+  const rows = list.map((tx) => [
+    toInputDate(tx.date),
+    tx.type === "income" ? t("Income") : t("Expense"),
+    tx.name || "",
+    tx.type === "income" ? tx.label : categoryName(tx.label),
+    (tx.type === "income" ? tx.amount : -tx.amount).toFixed(2).replace(".", ","),
+    tx.note,
   ]);
   const csv = [header, ...rows].map((r) => r.map(cell).join(";")).join("\r\n");
 

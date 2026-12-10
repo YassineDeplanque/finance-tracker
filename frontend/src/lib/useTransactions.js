@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import api, { apiErrorMessage } from "../api/axios";
+import { t } from "../i18n";
 
 const CHANGED = "transactions:changed";
 
@@ -33,7 +34,7 @@ export default function useTransactions(period) {
       setIncome(normalise(inc.data, "income", "source"));
       setExpenses(normalise(exp.data, "expense", "category"));
     } catch (err) {
-      setError(apiErrorMessage(err, "Couldn't load your transactions."));
+      setError(apiErrorMessage(err, t("Couldn't load your transactions.")));
     } finally {
       setLoading(false);
     }

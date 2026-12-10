@@ -1,4 +1,4 @@
-import { EXPENSE_CATEGORIES, categoryMeta } from "../lib/categories";
+import { EXPENSE_CATEGORIES, categoryMeta, categoryName } from "../lib/categories";
 
 // Expense category picker (icon tiles).
 function CategoryGrid({ value, onChange }) {
@@ -18,7 +18,7 @@ function CategoryGrid({ value, onChange }) {
             }`}
           >
             <Icon className="h-[18px] w-[18px]" style={{ color }} />
-            <span className="w-full truncate text-center">{c}</span>
+            <span className="w-full truncate text-center">{categoryName(c)}</span>
           </button>
         );
       })}

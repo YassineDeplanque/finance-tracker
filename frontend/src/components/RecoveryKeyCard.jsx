@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Check, Copy, Download, KeyRound } from "lucide-react";
+import { t } from "../i18n";
 
 // Shows a recovery key once, with copy and download. With `confirm`, the
 // continue button only unlocks once the user ticks "I've saved it".
-function RecoveryKeyCard({ recoveryKey, email, onContinue, continueLabel = "Continue", confirm = true }) {
+function RecoveryKeyCard({ recoveryKey, email, onContinue, continueLabel = t("Continue"), confirm = true }) {
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(!confirm);
 
@@ -19,13 +20,12 @@ function RecoveryKeyCard({ recoveryKey, email, onContinue, continueLabel = "Cont
 
   const download = () => {
     const text = [
-      "BlueTrack recovery key",
+      t("BlueTrack recovery key"),
       "",
-      email ? `Account: ${email}` : null,
-      `Key: ${recoveryKey}`,
+      email ? t("Account: {email}", { email }) : null,
+      t("Key: {key}", { key: recoveryKey }),
       "",
-      "Use it on the sign in page (Forgot password?) to choose a new password",
-      "if you forget yours. Keep it somewhere safe and private.",
+      t("Use it on the sign in page (Forgot password?) to choose a new password if you forget yours. Keep it somewhere safe and private."),
       "",
     ].filter((l) => l !== null).join("\n");
     const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
@@ -39,7 +39,7 @@ function RecoveryKeyCard({ recoveryKey, email, onContinue, continueLabel = "Cont
       <div className="rounded-2xl border border-brand-100 bg-brand-50/60 p-4">
         <div className="flex items-center gap-2 text-sm font-medium text-brand-700">
           <KeyRound className="h-4 w-4" />
-          Your recovery key
+          {t("Your recovery key")}
         </div>
         <p className="mt-3 select-all break-all rounded-xl bg-white px-3 py-3 text-center font-mono text-[15px] font-semibold tracking-wide ring-1 ring-brand-100">
           {recoveryKey}
@@ -47,18 +47,17 @@ function RecoveryKeyCard({ recoveryKey, email, onContinue, continueLabel = "Cont
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button type="button" onClick={copy} className="btn-secondary h-10">
             {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
-            {copied ? "Copied" : "Copy"}
+            {copied ? t("Copied") : t("Copy")}
           </button>
           <button type="button" onClick={download} className="btn-secondary h-10">
             <Download className="h-4 w-4" />
-            Download
+            {t("Download")}
           </button>
         </div>
       </div>
 
       <p className="text-sm text-ink-muted">
-        If you forget your password, this key lets you choose a new one. It's shown only once: save it in a
-        password manager or a safe place.
+        {t("If you forget your password, this key lets you choose a new one. It's shown only once: save it in a password manager or a safe place.")}
       </p>
 
       {confirm && (
@@ -69,7 +68,7 @@ function RecoveryKeyCard({ recoveryKey, email, onContinue, continueLabel = "Cont
             onChange={(e) => setSaved(e.target.checked)}
             className="h-4 w-4 rounded border-line text-brand-600 focus:ring-brand-500"
           />
-          I've saved my recovery key
+          {t("I've saved my recovery key")}
         </label>
       )}
 

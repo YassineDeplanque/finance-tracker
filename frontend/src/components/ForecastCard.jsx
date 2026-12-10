@@ -3,8 +3,9 @@ import { ArrowRight, CalendarClock, TrendingDown, TrendingUp } from "lucide-reac
 import { useInsights } from "../context/InsightsContext";
 import { formatCurrency, formatDate } from "../lib/format";
 import { dayToDate } from "../lib/recurring";
-import { monthLabel } from "../lib/insights";
+import { monthName } from "../lib/insights";
 import { Skeleton } from "./ui";
+import { t } from "../i18n";
 
 const signed = (n) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${formatCurrency(Math.abs(n))}`;
 
@@ -32,19 +33,21 @@ function ForecastCard() {
 
   const good = f.projected >= 0;
   const nextOnes = f.upcoming.slice(0, 4);
-  const month = monthLabel(f.month).split(" ")[0];
+  const month = monthName(f.month);
 
   return (
     <section className="card mt-6 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="font-semibold tracking-tight">End of {month} forecast</h2>
+          <h2 className="font-semibold tracking-tight">{t("End of {month} forecast", { month })}</h2>
           <p className="text-sm text-ink-muted">
-            {f.daysLeft === 0 ? "Last day of the month." : `${f.daysLeft} day${f.daysLeft === 1 ? "" : "s"} to go. An estimate from your usual spending and what's planned.`}
+            {f.daysLeft === 0
+              ? t("Last day of the month.")
+              : t(f.daysLeft === 1 ? "1 day to go. An estimate from your usual spending and what's planned." : "{n} days to go. An estimate from your usual spending and what's planned.", { n: f.daysLeft })}
           </p>
         </div>
         <Link to="/recap" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700">
-          Monthly recap <ArrowRight className="h-4 w-4" />
+          {t("Monthly recap")} <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
 
@@ -52,32 +55,32 @@ function ForecastCard() {
         <div className={`rounded-2xl p-4 ${good ? "bg-emerald-50" : "bg-rose-50"}`}>
           <p className={`flex items-center gap-1.5 text-sm font-medium ${good ? "text-emerald-700" : "text-rose-700"}`}>
             {good ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
-            {good ? "Left at the end of the month" : "Short at the end of the month"}
+            {good ? t("Left at the end of the month") : t("Short at the end of the month")}
           </p>
           <p className={`mt-1 text-[28px] font-semibold tracking-tight tabular-nums ${good ? "text-emerald-700" : "text-rose-700"}`}>
             ≈ {formatCurrency(Math.round(f.projected))}
           </p>
           <p className={`text-[13px] ${good ? "text-emerald-700/80" : "text-rose-700/80"}`}>
-            {formatCurrency(Math.round(f.afterPlanned))} once fixed payments are in
+            {t("{amount} once fixed payments are in", { amount: formatCurrency(Math.round(f.afterPlanned)) })}
           </p>
         </div>
 
         <div className="space-y-3">
-          <Line label="So far this month" value={f.now} />
-          <Line label="Recurring still due" value={f.planned} hint={`${f.upcoming.length} payment${f.upcoming.length === 1 ? "" : "s"}`} />
+          <Line label={t("So far this month")} value={f.now} />
+          <Line label={t("Recurring still due")} value={f.planned} hint={t(f.upcoming.length === 1 ? "1 payment" : "{n} payments", { n: f.upcoming.length })} />
           <Line
-            label="Everyday spending to come"
+            label={t("Everyday spending to come")}
             value={f.everyday}
-            hint={f.perDay ? `about ${formatCurrency(f.perDay)} a day, ${f.usual ? "your usual pace" : "this month's pace"}` : "not enough data yet"}
+            hint={f.perDay ? t(f.usual ? "about {amount} a day, your usual pace" : "about {amount} a day, this month's pace", { amount: formatCurrency(f.perDay) }) : t("not enough data yet")}
           />
         </div>
 
         <div>
           <p className="mb-2 flex items-center gap-1.5 text-[13px] font-medium text-ink-muted">
-            <CalendarClock className="h-4 w-4" /> Coming up this month
+            <CalendarClock className="h-4 w-4" /> {t("Coming up this month")}
           </p>
           {nextOnes.length === 0 ? (
-            <p className="text-sm text-ink-muted">No recurring payment left this month.</p>
+            <p className="text-sm text-ink-muted">{t("No recurring payment left this month.")}</p>
           ) : (
             <ul className="space-y-2">
               {nextOnes.map((u) => (
@@ -90,7 +93,7 @@ function ForecastCard() {
                 </li>
               ))}
               {f.upcoming.length > nextOnes.length && (
-                <li className="text-[13px] text-ink-muted">+ {f.upcoming.length - nextOnes.length} more</li>
+                <li className="text-[13px] text-ink-muted">{t("+ {n} more", { n: f.upcoming.length - nextOnes.length })}</li>
               )}
             </ul>
           )}

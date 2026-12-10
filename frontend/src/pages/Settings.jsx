@@ -6,7 +6,8 @@ import RecoveryKeyCard from "../components/RecoveryKeyCard";
 import api, { apiErrorMessage } from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import { Field, Modal, PageHeader, PasswordInput, Spinner } from "../components/ui";
+import { Field, Modal, PageHeader, PasswordInput, SegmentedControl, Spinner } from "../components/ui";
+import { LANGUAGES, setLang, t, useLang } from "../i18n";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -39,9 +40,9 @@ function ProfileForm() {
   const submit = async (e) => {
     e.preventDefault();
     const found = {};
-    if (!form.name.trim()) found.name = "Enter your first name.";
-    if (!form.lastname.trim()) found.lastname = "Enter your last name.";
-    if (!EMAIL_RE.test(form.email.trim())) found.email = "Enter a valid email address.";
+    if (!form.name.trim()) found.name = t("Enter your first name.");
+    if (!form.lastname.trim()) found.lastname = t("Enter your last name.");
+    if (!EMAIL_RE.test(form.email.trim())) found.email = t("Enter a valid email address.");
     setErrors(found);
     if (Object.keys(found).length) return;
 
@@ -53,9 +54,9 @@ function ProfileForm() {
         email: form.email.trim(),
       });
       updateUser(res.data.user);
-      toast.success("Profile updated");
+      toast.success(t("Profile updated"));
     } catch (err) {
-      if (err.response?.status === 409) setErrors({ email: "An account already exists with this email." });
+      if (err.response?.status === 409) setErrors({ email: t("An account already exists with this email.") });
       else toast.error(apiErrorMessage(err));
     } finally {
       setSaving(false);
@@ -65,20 +66,20 @@ function ProfileForm() {
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="First name" htmlFor="s-name" error={errors.name}>
+        <Field label={t("First name")} htmlFor="s-name" error={errors.name}>
           <input id="s-name" autoComplete="given-name" value={form.name} onChange={set("name")} className={`input ${errors.name ? "input-error" : ""}`} />
         </Field>
-        <Field label="Last name" htmlFor="s-lastname" error={errors.lastname}>
+        <Field label={t("Last name")} htmlFor="s-lastname" error={errors.lastname}>
           <input id="s-lastname" autoComplete="family-name" value={form.lastname} onChange={set("lastname")} className={`input ${errors.lastname ? "input-error" : ""}`} />
         </Field>
       </div>
-      <Field label="Email" htmlFor="s-email" error={errors.email}>
+      <Field label={t("Email")} htmlFor="s-email" error={errors.email}>
         <input id="s-email" type="email" autoComplete="email" value={form.email} onChange={set("email")} className={`input ${errors.email ? "input-error" : ""}`} />
       </Field>
       <div className="flex justify-end">
         <button type="submit" className="btn-primary" disabled={saving || !changed}>
           {saving && <Spinner />}
-          Save changes
+          {t("Save changes")}
         </button>
       </div>
     </form>
@@ -95,9 +96,9 @@ function PasswordForm() {
   const submit = async (e) => {
     e.preventDefault();
     const found = {};
-    if (!current) found.current = "Enter your current password.";
-    if (next.length < 8) found.next = "Use at least 8 characters.";
-    else if (next === current) found.next = "Choose a password different from the current one.";
+    if (!current) found.current = t("Enter your current password.");
+    if (next.length < 8) found.next = t("Use at least {n} characters.", { n: 8 });
+    else if (next === current) found.next = t("Choose a password different from the current one.");
     setErrors(found);
     if (Object.keys(found).length) return;
 
@@ -106,7 +107,7 @@ function PasswordForm() {
       await api.put("/user/me/password", { currentPassword: current, newPassword: next });
       setCurrent("");
       setNext("");
-      toast.success("Password changed");
+      toast.success(t("Password changed"));
     } catch (err) {
       if (err.response?.status === 400) setErrors({ current: apiErrorMessage(err) });
       else toast.error(apiErrorMessage(err));
@@ -117,16 +118,16 @@ function PasswordForm() {
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
-      <Field label="Current password" htmlFor="s-current" error={errors.current}>
+      <Field label={t("Current password")} htmlFor="s-current" error={errors.current}>
         <PasswordInput id="s-current" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} invalid={!!errors.current} />
       </Field>
-      <Field label="New password" htmlFor="s-new" error={errors.next} hint="At least 8 characters.">
+      <Field label={t("New password")} htmlFor="s-new" error={errors.next} hint={t("At least {n} characters.", { n: 8 })}>
         <PasswordInput id="s-new" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} invalid={!!errors.next} />
       </Field>
       <div className="flex justify-end">
         <button type="submit" className="btn-primary" disabled={saving || !current || !next}>
           {saving && <Spinner />}
-          Update password
+          {t("Update password")}
         </button>
       </div>
     </form>
@@ -155,7 +156,7 @@ function RecoveryKey() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!password) return setError("Enter your password.");
+    if (!password) return setError(t("Enter your password."));
     setSaving(true);
     setError("");
     try {
@@ -177,27 +178,27 @@ function RecoveryKey() {
         </span>
         <p className="text-ink-muted">
           {hasKey === false
-            ? "You don't have a recovery key yet. Create one so you can reset your password even without email."
-            : "A recovery key is set. Lost it? Create a new one: the old one stops working."}
+            ? t("You don't have a recovery key yet. Create one so you can reset your password even without email.")
+            : t("A recovery key is set. Lost it? Create a new one: the old one stops working.")}
         </p>
       </div>
       <div className="flex justify-end">
         <button type="button" className="btn-secondary" onClick={() => setOpen(true)}>
-          {hasKey === false ? "Create a recovery key" : "Create a new key"}
+          {hasKey === false ? t("Create a recovery key") : t("Create a new key")}
         </button>
       </div>
 
       <Modal
         open={open}
         onClose={close}
-        title={newKey ? "Your new recovery key" : "Create a new recovery key"}
-        description={newKey ? undefined : "Your current key, if you have one, will stop working."}
+        title={newKey ? t("Your new recovery key") : t("Create a new recovery key")}
+        description={newKey ? undefined : t("Your current key, if you have one, will stop working.")}
       >
         {newKey ? (
-          <RecoveryKeyCard recoveryKey={newKey} email={user?.email} onContinue={close} continueLabel="Done" />
+          <RecoveryKeyCard recoveryKey={newKey} email={user?.email} onContinue={close} continueLabel={t("Done")} />
         ) : (
           <form onSubmit={submit} className="space-y-4" noValidate>
-            <Field label="Password" htmlFor="rk-password" error={error}>
+            <Field label={t("Password")} htmlFor="rk-password" error={error}>
               <PasswordInput
                 id="rk-password"
                 autoComplete="current-password"
@@ -208,10 +209,10 @@ function RecoveryKey() {
               />
             </Field>
             <div className="flex justify-end gap-2">
-              <button type="button" className="btn-ghost" onClick={close}>Cancel</button>
+              <button type="button" className="btn-ghost" onClick={close}>{t("Cancel")}</button>
               <button type="submit" className="btn-primary" disabled={saving || !password}>
                 {saving && <Spinner />}
-                Create key
+                {t("Create key")}
               </button>
             </div>
           </form>
@@ -239,14 +240,14 @@ function DeleteAccount() {
   const confirm = async (e) => {
     e.preventDefault();
     if (!password) {
-      setError("Enter your password to confirm.");
+      setError(t("Enter your password to confirm."));
       return;
     }
     setDeleting(true);
     try {
       await api.delete("/user/me", { data: { password } });
       logout(); // ProtectedRoutes then goes to the home page
-      toast.success("Your account has been deleted");
+      toast.success(t("Your account has been deleted"));
     } catch (err) {
       setError(apiErrorMessage(err));
       setDeleting(false);
@@ -256,22 +257,22 @@ function DeleteAccount() {
   return (
     <>
       <button type="button" className="btn border border-rose-200 bg-white text-rose-600 hover:bg-rose-50" onClick={() => setOpen(true)}>
-        Delete my account
+        {t("Delete my account")}
       </button>
 
       <Modal
         open={open}
         onClose={close}
-        title="Delete your account?"
-        description="All your transactions and budgets will be permanently deleted. This can't be undone."
+        title={t("Delete your account?")}
+        description={t("All your transactions and budgets will be permanently deleted. This can't be undone.")}
         footer={
           <>
             <button type="button" className="btn-secondary" onClick={close} disabled={deleting}>
-              Cancel
+              {t("Cancel")}
             </button>
             <button type="submit" form="delete-account" className="btn-danger" disabled={deleting}>
               {deleting && <Spinner />}
-              Delete account
+              {t("Delete account")}
             </button>
           </>
         }
@@ -279,9 +280,9 @@ function DeleteAccount() {
         <form id="delete-account" onSubmit={confirm} noValidate>
           <div className="mb-4 flex gap-3 rounded-xl bg-rose-50 px-3.5 py-3 text-sm text-rose-700">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            Tip: export your transactions as CSV first if you want to keep a copy.
+            {t("Tip: export your transactions as CSV first if you want to keep a copy.")}
           </div>
-          <Field label="Your password" htmlFor="d-password" error={error}>
+          <Field label={t("Your password")} htmlFor="d-password" error={error}>
             <PasswordInput id="d-password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} invalid={!!error} />
           </Field>
         </form>
@@ -292,36 +293,44 @@ function DeleteAccount() {
 
 function Settings() {
   const { user } = useAuth();
+  const lang = useLang();
   return (
     <>
-      <PageHeader title="Settings" subtitle="Manage your account, security and import rules." />
+      <PageHeader title={t("Settings")} subtitle={t("Manage your account, security and import rules.")} />
       <div className="space-y-6">
-        <Section title="Profile" description="Your name and the email you sign in with.">
+        <Section title={t("Profile")} description={t("Your name and the email you sign in with.")}>
           <ProfileForm key={`${user?.name}|${user?.lastname}|${user?.email}`} />
         </Section>
-        <Section title="Password" description="Use a long password you don't use anywhere else.">
+        <Section title={t("Language")} description={t("The language BlueTrack is shown in, on this device.")}>
+          <SegmentedControl
+            value={lang}
+            onChange={setLang}
+            options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))}
+          />
+        </Section>
+        <Section title={t("Password")} description={t("Use a long password you don't use anywhere else.")}>
           <PasswordForm />
         </Section>
         <Section
-          title="Recovery key"
-          description="Lets you choose a new password if you forget yours, even without access to your email."
+          title={t("Recovery key")}
+          description={t("Lets you choose a new password if you forget yours, even without access to your email.")}
         >
           <RecoveryKey />
         </Section>
         <Section
-          title="Import categories"
-          description="What BlueTrack learnt from your statement imports. Change or forget a rule here."
+          title={t("Import categories")}
+          description={t("What BlueTrack learnt from your statement imports. Change or forget a rule here.")}
         >
           <ImportRules />
         </Section>
-        <Section title="Feedback" description="A bug, an idea? We read everything.">
+        <Section title={t("Feedback")} description={t("A bug, an idea? We read everything.")}>
           <Link to="/contact" className="btn-secondary w-fit">
-            <MessageSquare className="h-4 w-4" /> Send feedback <ArrowRight className="h-4 w-4" />
+            <MessageSquare className="h-4 w-4" /> {t("Send feedback")} <ArrowRight className="h-4 w-4" />
           </Link>
         </Section>
         <Section
-          title="Delete account"
-          description="Permanently remove your account and all of its data."
+          title={t("Delete account")}
+          description={t("Permanently remove your account and all of its data.")}
           tone="danger"
         >
           <DeleteAccount />

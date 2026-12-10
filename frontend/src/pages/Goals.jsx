@@ -5,9 +5,11 @@ import { useToast } from "../context/ToastContext";
 import { formatCurrency, formatDate } from "../lib/format";
 import { dayToDate, todayDay } from "../lib/recurring";
 import { EmptyState, Field, Modal, PageHeader, Skeleton, Spinner } from "../components/ui";
+import { t as tr } from "../i18n";
 
 const COLORS = ["#3b66f5", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6", "#06b6d4", "#ef4444", "#64748b"];
 const IDEAS = [
+  // names translated when shown: tr(name)
   ["Emergency fund", 3000],
   ["Holidays", 1200],
   ["New laptop", 1000],
@@ -27,11 +29,11 @@ function monthsLeft(deadline) {
 // "Put 125 € aside a month to make it" / "On track" / "Done"
 function plan(goal) {
   const left = Math.max(0, goal.target - goal.saved);
-  if (left === 0) return { done: true, text: "Goal reached" };
-  if (!goal.deadline) return { text: `${formatCurrency(left)} to go` };
+  if (left === 0) return { done: true, text: tr("Goal reached") };
+  if (!goal.deadline) return { text: tr("{amount} to go", { amount: formatCurrency(left) }) };
   const months = monthsLeft(goal.deadline);
-  if (months === 0) return { late: true, text: `Deadline passed · ${formatCurrency(left)} to go` };
-  return { perMonth: left / months, text: `${formatCurrency(Math.ceil(left / months))} a month to make it` };
+  if (months === 0) return { late: true, text: tr("Deadline passed · {amount} to go", { amount: formatCurrency(left) }) };
+  return { perMonth: left / months, text: tr("{amount} a month to make it", { amount: formatCurrency(Math.ceil(left / months)) }) };
 }
 
 function useGoals() {
@@ -44,7 +46,7 @@ function useGoals() {
       const res = await api.get("/goal");
       setGoals(res.data.map((g) => ({ ...g, target: Number(g.target), saved: Number(g.saved) })));
     } catch (err) {
-      setError(apiErrorMessage(err, "Couldn't load your goals."));
+      setError(apiErrorMessage(err, tr("Couldn't load your goals.")));
     } finally {
       setLoading(false);
     }
@@ -82,10 +84,10 @@ function GoalModal({ open, onClose, editing, preset, onSaved }) {
     const target = parseMoney(form.target);
     const saved = form.saved ? parseMoney(form.saved) : 0;
     const found = {};
-    if (!form.name.trim()) found.name = "Give your goal a name.";
-    if (!(target > 0)) found.target = "Enter an amount greater than 0.";
-    if (form.saved && !(saved >= 0)) found.saved = "Enter a valid amount.";
-    if (form.deadline && form.deadline < todayDay() && !editing) found.deadline = "Pick a date in the future.";
+    if (!form.name.trim()) found.name = tr("Give your goal a name.");
+    if (!(target > 0)) found.target = tr("Enter an amount greater than 0.");
+    if (form.saved && !(saved >= 0)) found.saved = tr("Enter a valid amount.");
+    if (form.deadline && form.deadline < todayDay() && !editing) found.deadline = tr("Pick a date in the future.");
     setErrors(found);
     if (Object.keys(found).length) return;
     setBusy(true);
@@ -93,7 +95,7 @@ function GoalModal({ open, onClose, editing, preset, onSaved }) {
       const body = { name: form.name.trim(), target, deadline: form.deadline || null, color: form.color, saved };
       if (editing) await api.put(`/goal/${editing.id}`, body);
       else await api.post("/goal", body);
-      toast.success(editing ? "Goal updated" : "Goal added");
+      toast.success(editing ? tr("Goal updated") : tr("Goal added"));
       onSaved();
     } catch (err) {
       toast.error(apiErrorMessage(err));
@@ -106,7 +108,7 @@ function GoalModal({ open, onClose, editing, preset, onSaved }) {
     setBusy(true);
     try {
       await api.delete(`/goal/${editing.id}`);
-      toast.success(`${editing.name} deleted`);
+      toast.success(tr("{name} deleted", { name: editing.name }));
       onSaved();
     } catch (err) {
       toast.error(apiErrorMessage(err));
@@ -119,17 +121,17 @@ function GoalModal({ open, onClose, editing, preset, onSaved }) {
     <Modal
       open={open}
       onClose={onClose}
-      title={editing ? "Edit goal" : "New savings goal"}
-      description="Money you put aside for something. It doesn't count as spending."
+      title={editing ? tr("Edit goal") : tr("New savings goal")}
+      description={tr("Money you put aside for something. It doesn't count as spending.")}
       footer={
         confirmDelete ? (
           <>
-            <span className="mr-auto text-sm text-ink-soft">Delete this goal?</span>
+            <span className="mr-auto text-sm text-ink-soft">{tr("Delete this goal?")}</span>
             <button type="button" className="btn-secondary" onClick={() => setConfirmDelete(false)}>
-              Keep it
+              {tr("Keep it")}
             </button>
             <button type="button" className="btn-danger" onClick={remove} disabled={busy}>
-              {busy && <Spinner />} Delete
+              {busy && <Spinner />} {tr("Delete")}
             </button>
           </>
         ) : (
@@ -139,40 +141,40 @@ function GoalModal({ open, onClose, editing, preset, onSaved }) {
                 type="button"
                 className="btn-icon mr-auto hover:bg-rose-50 hover:text-rose-600"
                 onClick={() => setConfirmDelete(true)}
-                aria-label="Delete goal"
-                title="Delete goal"
+                aria-label={tr("Delete goal")}
+                title={tr("Delete goal")}
               >
                 <Trash2 className="h-[18px] w-[18px]" />
               </button>
             )}
             <button type="button" className="btn-secondary" onClick={onClose}>
-              Cancel
+              {tr("Cancel")}
             </button>
             <button type="submit" form="goal-form" className="btn-primary" disabled={busy}>
               {busy && <Spinner />}
-              {editing ? "Save" : "Add goal"}
+              {editing ? tr("Save") : tr("Add goal")}
             </button>
           </>
         )
       }
     >
       <form id="goal-form" onSubmit={submit} className="space-y-5" noValidate>
-        <Field label="Name" error={errors.name} htmlFor="goal-name">
-          <input id="goal-name" className="input" value={form.name || ""} onChange={set("name")} placeholder="Holidays in Portugal" maxLength={100} autoFocus />
+        <Field label={tr("Name")} error={errors.name} htmlFor="goal-name">
+          <input id="goal-name" className="input" value={form.name || ""} onChange={set("name")} placeholder={tr("Holidays in Portugal")} maxLength={100} autoFocus />
         </Field>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Target" error={errors.target} htmlFor="goal-target">
+          <Field label={tr("Target")} error={errors.target} htmlFor="goal-target">
             <div className="relative">
               <input id="goal-target" className="input pr-8" inputMode="decimal" value={form.target || ""} onChange={set("target")} placeholder="1200" />
               <span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-ink-muted">€</span>
             </div>
           </Field>
-          <Field label="By (optional)" error={errors.deadline} htmlFor="goal-deadline">
+          <Field label={tr("By (optional)")} error={errors.deadline} htmlFor="goal-deadline">
             <input id="goal-deadline" type="date" className="input" value={form.deadline || ""} onChange={set("deadline")} />
           </Field>
         </div>
         {!editing && (
-          <Field label="Already saved (optional)" error={errors.saved} htmlFor="goal-saved">
+          <Field label={tr("Already saved (optional)")} error={errors.saved} htmlFor="goal-saved">
             <div className="relative">
               <input id="goal-saved" className="input pr-8" inputMode="decimal" value={form.saved || ""} onChange={set("saved")} placeholder="0" />
               <span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-ink-muted">€</span>
@@ -180,7 +182,7 @@ function GoalModal({ open, onClose, editing, preset, onSaved }) {
           </Field>
         )}
         <div>
-          <span className="label">Colour</span>
+          <span className="label">{tr("Colour")}</span>
           <div className="flex flex-wrap gap-2">
             {COLORS.map((c) => (
               <button
@@ -189,7 +191,7 @@ function GoalModal({ open, onClose, editing, preset, onSaved }) {
                 onClick={() => setForm((f) => ({ ...f, color: c }))}
                 className={`grid h-8 w-8 place-items-center rounded-full ring-offset-2 ${form.color === c ? "ring-2 ring-ink/70" : ""}`}
                 style={{ backgroundColor: c }}
-                aria-label={`Colour ${c}`}
+                aria-label={tr("Colour {color}", { color: c })}
               >
                 {form.color === c && <Check className="h-4 w-4 text-white" />}
               </button>
@@ -218,14 +220,19 @@ function MoneyModal({ goal, mode, onClose, onDone }) {
   const submit = async (e) => {
     e.preventDefault();
     const value = parseMoney(amount);
-    if (!(value > 0)) return setError("Enter an amount greater than 0.");
-    if (!adding && value > goal.saved) return setError(`There is ${formatCurrency(goal.saved)} in this goal.`);
+    if (!(value > 0)) return setError(tr("Enter an amount greater than 0."));
+    if (!adding && value > goal.saved) return setError(tr("There is {amount} in this goal.", { amount: formatCurrency(goal.saved) }));
     setBusy(true);
     try {
       const res = await api.post(`/goal/${goal.id}/money`, { amount: adding ? value : -value });
       const g = res.data.goal;
-      if (adding && Number(g.saved) >= Number(g.target) && goal.saved < goal.target) toast.success(`🎉 ${goal.name}: goal reached!`);
-      else toast.success(adding ? `${formatCurrency(value)} put aside for ${goal.name}` : `${formatCurrency(value)} taken out of ${goal.name}`);
+      if (adding && Number(g.saved) >= Number(g.target) && goal.saved < goal.target) toast.success(`🎉 ${tr("{name}: goal reached!", { name: goal.name })}`);
+      else
+        toast.success(
+          adding
+            ? tr("{amount} put aside for {name}", { amount: formatCurrency(value), name: goal.name })
+            : tr("{amount} taken out of {name}", { amount: formatCurrency(value), name: goal.name })
+        );
       onDone();
     } catch (err) {
       toast.error(apiErrorMessage(err));
@@ -240,22 +247,22 @@ function MoneyModal({ goal, mode, onClose, onDone }) {
     <Modal
       open={!!goal}
       onClose={onClose}
-      title={adding ? `Put money aside` : `Take money out`}
-      description={goal ? `${goal.name} · ${formatCurrency(goal.saved)} of ${formatCurrency(goal.target)}` : ""}
+      title={adding ? tr("Put money aside") : tr("Take money out")}
+      description={goal ? `${goal.name} · ${tr("{saved} of {target}", { saved: formatCurrency(goal.saved), target: formatCurrency(goal.target) })}` : ""}
       footer={
         <>
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {tr("Cancel")}
           </button>
           <button type="submit" form="money-form" className="btn-primary" disabled={busy}>
             {busy && <Spinner />}
-            {adding ? "Add" : "Take out"}
+            {adding ? tr("Add") : tr("Take out")}
           </button>
         </>
       }
     >
       <form id="money-form" onSubmit={submit} noValidate>
-        <Field label="Amount" error={error} htmlFor="money-amount">
+        <Field label={tr("Amount")} error={error} htmlFor="money-amount">
           <div className="relative">
             <input id="money-amount" className="input pr-8" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
             <span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-ink-muted">€</span>
@@ -268,7 +275,7 @@ function MoneyModal({ goal, mode, onClose, onDone }) {
               .sort((a, b) => a - b)
               .map((v) => (
                 <button key={v} type="button" className="btn-secondary h-8 px-3 text-[13px]" onClick={() => setAmount(String(v))}>
-                  {v === Math.ceil(left) ? `All that's left · ${formatCurrency(v)}` : formatCurrency(v)}
+                  {v === Math.ceil(left) ? tr("All that's left · {amount}", { amount: formatCurrency(v) }) : formatCurrency(v)}
                 </button>
               ))}
           </div>
@@ -285,7 +292,7 @@ function GoalCard({ goal, onEdit, onMoney }) {
   const p = plan(goal);
   return (
     <article className="card flex flex-col p-5">
-      <button className="flex items-start gap-3 text-left" onClick={() => onEdit(goal)} title="Edit goal">
+      <button className="flex items-start gap-3 text-left" onClick={() => onEdit(goal)} title={tr("Edit goal")}>
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white" style={{ backgroundColor: goal.color }}>
           {p.done ? <Check className="h-5 w-5" /> : <PiggyBank className="h-5 w-5" />}
         </span>
@@ -294,10 +301,10 @@ function GoalCard({ goal, onEdit, onMoney }) {
           <p className="flex items-center gap-1 text-[13px] text-ink-muted">
             {goal.deadline ? (
               <>
-                <CalendarDays className="h-3.5 w-3.5" /> by {formatDate(dayToDate(goal.deadline))}
+                <CalendarDays className="h-3.5 w-3.5" /> {tr("by {date}", { date: formatDate(dayToDate(goal.deadline)) })}
               </>
             ) : (
-              "No deadline"
+              tr("No deadline")
             )}
           </p>
         </div>
@@ -307,7 +314,7 @@ function GoalCard({ goal, onEdit, onMoney }) {
       <div className="mt-4">
         <div className="flex items-baseline justify-between text-sm">
           <span className="text-lg font-semibold tabular-nums">{formatCurrency(goal.saved)}</span>
-          <span className="text-ink-muted tabular-nums">of {formatCurrency(goal.target)}</span>
+          <span className="text-ink-muted tabular-nums">{tr("of {amount}", { amount: formatCurrency(goal.target) })}</span>
         </div>
         <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-canvas">
           <div className="h-full rounded-full transition-all" style={{ width: `${ratio * 100}%`, backgroundColor: goal.color }} />
@@ -317,10 +324,10 @@ function GoalCard({ goal, onEdit, onMoney }) {
 
       <div className="mt-4 flex gap-2 pt-1">
         <button className="btn-secondary h-9 flex-1 text-[13px]" onClick={() => onMoney(goal, "take")} disabled={goal.saved <= 0}>
-          <Minus className="h-4 w-4" /> Take out
+          <Minus className="h-4 w-4" /> {tr("Take out")}
         </button>
         <button className="btn-primary h-9 flex-1 text-[13px]" onClick={() => onMoney(goal, "add")}>
-          <Plus className="h-4 w-4" /> Add money
+          <Plus className="h-4 w-4" /> {tr("Add money")}
         </button>
       </div>
     </article>
@@ -339,12 +346,12 @@ function Goals() {
   return (
     <>
       <PageHeader
-        title="Savings goals"
-        subtitle="Put money aside for what matters, and see how much to save each month."
+        title={tr("Savings goals")}
+        subtitle={tr("Put money aside for what matters, and see how much to save each month.")}
         actions={
           goals.length > 0 && (
             <button className="btn-primary" onClick={() => setModal({})}>
-              <Plus className="h-4 w-4" /> New goal
+              <Plus className="h-4 w-4" /> {tr("New goal")}
             </button>
           )
         }
@@ -352,7 +359,7 @@ function Goals() {
 
       {error ? (
         <div className="card">
-          <EmptyState icon={RefreshCw} title="Couldn't load your goals" text={error} action={<button className="btn-secondary" onClick={reload}>Try again</button>} />
+          <EmptyState icon={RefreshCw} title={tr("Couldn't load your goals")} text={error} action={<button className="btn-secondary" onClick={reload}>{tr("Try again")}</button>} />
         </div>
       ) : loading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -364,17 +371,17 @@ function Goals() {
         <div className="card">
           <EmptyState
             icon={PiggyBank}
-            title="No savings goal yet"
-            text="Holidays, a new laptop, a safety net… Set a target and a date: we'll tell you how much to put aside each month."
+            title={tr("No savings goal yet")}
+            text={tr("Holidays, a new laptop, a safety net… Set a target and a date: we'll tell you how much to put aside each month.")}
             action={
               <div className="flex flex-wrap justify-center gap-2">
-                {IDEAS.map(([name, amount]) => (
+                {IDEAS.map(([key, amount]) => [tr(key), amount]).map(([name, amount]) => (
                   <button key={name} className="btn-secondary" onClick={() => setModal({ preset: { name, target: amount } })}>
                     <Plus className="h-4 w-4" /> {name}
                   </button>
                 ))}
                 <button className="btn-primary" onClick={() => setModal({})}>
-                  <Plus className="h-4 w-4" /> Other
+                  <Plus className="h-4 w-4" /> {tr("Other")}
                 </button>
               </div>
             }
@@ -384,17 +391,17 @@ function Goals() {
         <>
           <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
             <div className="card p-4 sm:p-5">
-              <p className="text-sm font-medium text-ink-muted">Saved</p>
+              <p className="text-sm font-medium text-ink-muted">{tr("Saved")}</p>
               <p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{formatCurrency(saved)}</p>
-              <p className="text-[13px] text-ink-muted">of {formatCurrency(target)}</p>
+              <p className="text-[13px] text-ink-muted">{tr("of {amount}", { amount: formatCurrency(target) })}</p>
             </div>
             <div className="card p-4 sm:p-5">
-              <p className="text-sm font-medium text-ink-muted">To put aside</p>
+              <p className="text-sm font-medium text-ink-muted">{tr("To put aside")}</p>
               <p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{formatCurrency(Math.ceil(monthly))}</p>
-              <p className="text-[13px] text-ink-muted">per month, to meet every deadline</p>
+              <p className="text-[13px] text-ink-muted">{tr("per month, to meet every deadline")}</p>
             </div>
             <div className="card col-span-2 p-4 sm:p-5 lg:col-span-1">
-              <p className="text-sm font-medium text-ink-muted">Goals reached</p>
+              <p className="text-sm font-medium text-ink-muted">{tr("Goals reached")}</p>
               <p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">
                 {goals.filter((g) => g.saved >= g.target).length} / {goals.length}
               </p>

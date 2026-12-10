@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, Bell, CalendarClock, CheckCheck, Info, Sparkles, TrendingUp, X } from "lucide-react";
 import { useInsights } from "../context/InsightsContext";
+import { t } from "../i18n";
 
 const ICONS = { budget: AlertTriangle, forecast: AlertTriangle, price: TrendingUp, unusual: Info, due: CalendarClock, detected: Sparkles, recap: Sparkles };
 const TONES = {
@@ -36,8 +37,8 @@ function AlertsBell({ align = "left" }) {
       <button
         className="btn-icon relative"
         onClick={() => setOpen((v) => !v)}
-        aria-label={`Alerts${alerts.length ? ` (${alerts.length})` : ""}`}
-        title="Alerts"
+        aria-label={`${t("Alerts")}${alerts.length ? ` (${alerts.length})` : ""}`}
+        title={t("Alerts")}
         aria-expanded={open}
       >
         <Bell className="h-[18px] w-[18px]" />
@@ -59,18 +60,18 @@ function AlertsBell({ align = "left" }) {
           }`}
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <p className="font-semibold">Alerts</p>
+            <p className="font-semibold">{t("Alerts")}</p>
             {alerts.length > 0 && (
               <button
                 className="inline-flex items-center gap-1 text-[13px] font-medium text-ink-muted hover:text-ink"
                 onClick={() => insights.dismiss(...alerts.map((a) => a.id))}
               >
-                <CheckCheck className="h-4 w-4" /> Clear all
+                <CheckCheck className="h-4 w-4" /> {t("Clear all")}
               </button>
             )}
           </div>
           {alerts.length === 0 ? (
-            <p className="px-4 py-10 text-center text-sm text-ink-muted">All good: nothing needs your attention.</p>
+            <p className="px-4 py-10 text-center text-sm text-ink-muted">{t("All good: nothing needs your attention.")}</p>
           ) : (
             <ul className="max-h-[60vh] divide-y divide-line overflow-y-auto">
               {alerts.map((a) => {
@@ -93,8 +94,8 @@ function AlertsBell({ align = "left" }) {
                     <button
                       className="btn-icon h-7 w-7 shrink-0"
                       onClick={() => insights.dismiss(a.id)}
-                      aria-label="Dismiss"
-                      title="Dismiss"
+                      aria-label={t("Dismiss")}
+                      title={t("Dismiss")}
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>

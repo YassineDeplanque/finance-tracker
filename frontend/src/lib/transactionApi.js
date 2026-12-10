@@ -1,6 +1,8 @@
 import api, { apiErrorMessage } from "../api/axios";
 import { toInputDate } from "./format";
 import { notifyTransactionsChanged } from "./useTransactions";
+import { t } from "../i18n";
+import { categoryName } from "./categories";
 
 export const resourceOf = (type) => (type === "income" ? "income" : "expenses");
 
@@ -24,14 +26,14 @@ export async function deleteWithUndo(tx, toast) {
   try {
     await api.delete(`/transaction/${resourceOf(tx.type)}/${tx.id}`);
     notifyTransactionsChanged();
-    toast.success(`${tx.label} deleted`, {
+    toast.success(t("{name} deleted", { name: tx.name || (tx.type === "income" ? tx.label : categoryName(tx.label)) }), {
       action: {
-        label: "Undo",
+        label: t("Undo"),
         onClick: async () => {
           try {
             await saveTransaction(tx);
             notifyTransactionsChanged();
-            toast.success("Transaction restored");
+            toast.success(t("Transaction restored"));
           } catch (err) {
             toast.error(apiErrorMessage(err));
           }
