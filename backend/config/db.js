@@ -17,8 +17,10 @@ export const pool = mysql.createPool({
     // DECIMAL columns come back as numbers instead of strings
     decimalNumbers: true,
 
-    // Hosted databases usually need SSL: set DB_SSL=true in production.
+    // Hosted databases need SSL: set DB_SSL=true in production. The server's
+    // certificate is checked (TiDB Cloud's is a public Let's Encrypt one), so
+    // nobody between the API and the database can read or change the traffic.
     ...(process.env.DB_SSL === "true" && {
-        ssl: { rejectUnauthorized: false }
+        ssl: { minVersion: "TLSv1.2", rejectUnauthorized: true }
     })
 });

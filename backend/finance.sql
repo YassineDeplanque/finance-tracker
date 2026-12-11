@@ -22,12 +22,7 @@ CREATE TABLE IF NOT EXISTS `expenses` (
   KEY `fk_expenses_user` (`user_id`),
   UNIQUE KEY `uq_expenses_external` (`user_id`, `external_id`),
   KEY `fk_expenses_recurring` (`recurring_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-INSERT INTO `expenses` (`id`, `amount`, `category`, `date`, `user_id`) VALUES
-(1, 35, 'Food', '2025-08-31', 1),
-(2, 15, 'Restaurant', '2025-09-02', 1),
-(3, 25, 'Restaurant', '2025-09-02', 1);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 DROP TABLE IF EXISTS `income`;
 CREATE TABLE IF NOT EXISTS `income` (
@@ -43,10 +38,7 @@ CREATE TABLE IF NOT EXISTS `income` (
   KEY `fk_income_user` (`user_id`),
   UNIQUE KEY `uq_income_external` (`user_id`, `external_id`),
   KEY `fk_income_recurring` (`recurring_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-INSERT INTO `income` (`id`, `amount`, `source`, `date`, `user_id`) VALUES
-(2, 1400, 'Salary', '2025-09-01', 1);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 DROP TABLE IF EXISTS `user`;
 CREATE TABLE IF NOT EXISTS `user` (
@@ -58,16 +50,9 @@ CREATE TABLE IF NOT EXISTS `user` (
   `recovery_hash` varchar(255) COLLATE utf8mb4_general_ci NULL,
   `reset_token_hash` char(64) COLLATE utf8mb4_general_ci NULL,
   `reset_expires` datetime NULL,
+  `session_version` int NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-INSERT INTO `user` (`id`, `email`, `name`, `lastname`, `password`) VALUES
-(1, 'test@gmail.com', 'test', 'test', '$argon2id$v=19$m=65536,t=3,p=4$fjhLeWdudmItq2mS/C45lg$sWWDidAMlU1qyozcV4UaE+av5CYSFXQtd/gOigtQkJw'),
-(2, 'yassine59958@gmail.com', 'Deplanque', 'Yassine', '$argon2id$v=19$m=65536,t=3,p=4$Trt7iTSylxCPhijguG3StA$uiQzSjrEMQDdAKLoPndBrBzlIFQdt3gBAPy7O5ynBbY'),
-(3, 'test1@gmail.com', 'test', 'test', '$argon2id$v=19$m=65536,t=3,p=4$DlAVNdRMb6/tqTv/Zp4hzQ$migEQ838QugtAvQPn4Ka9XtKnxWuKGrcZzsc2fw4PPI'),
-(4, 'darkaoui@gmail.com', 'Darkaoui', 'Brioit', '$argon2id$v=19$m=65536,t=3,p=4$OPXZX1ZBncmR9WPZb6ITAQ$Te0D/kh2IeovitNgbBArn49fMHb7wYQBdYxqMehh0X8'),
-(5, 'werg', 'werg', 'weg', '$argon2id$v=19$m=65536,t=3,p=4$NKoD3TsOrLCINcDeAj2j5A$7HglRcjD6o2fKUgtsVp9hE0eHCBbpQJG1xytvki+hYo'),
-(6, 'werh', 'werg', 'wehr', '$argon2id$v=19$m=65536,t=3,p=4$IoFcap329UfQ1+Oqj9uc5w$lC8yutrbgrF8Dh7nGA6Auio/g1ceZecATopMaeKcVZk');
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS `budget` (
   `id` int NOT NULL AUTO_INCREMENT,

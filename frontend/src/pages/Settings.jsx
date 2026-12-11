@@ -28,8 +28,11 @@ function ProfileForm() {
   const { user, updateUser } = useAuth();
   const toast = useToast();
   const [form, setForm] = useState({ name: user?.name || "", lastname: user?.lastname || "", email: user?.email || "" });
+  const [password, setPassword] = useState("");
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  // Changing the email moves where reset links go: the password confirms it
+  const emailChanged = form.email.trim().toLowerCase() !== (user?.email || "").toLowerCase();
 
   const changed =
     form.name.trim() !== (user?.name || "") ||
@@ -44,6 +47,7 @@ function ProfileForm() {
     if (!form.name.trim()) found.name = t("Enter your first name.");
     if (!form.lastname.trim()) found.lastname = t("Enter your last name.");
     if (!EMAIL_RE.test(form.email.trim())) found.email = t("Enter a valid email address.");
+    if (emailChanged && !password) found.password = t("Enter your password to change your email.");
     setErrors(found);
     if (Object.keys(found).length) return;
 
@@ -53,11 +57,14 @@ function ProfileForm() {
         name: form.name.trim(),
         lastname: form.lastname.trim(),
         email: form.email.trim(),
+        ...(emailChanged && { password }),
       });
       updateUser(res.data.user);
+      setPassword("");
       toast.success(t("Profile updated"));
     } catch (err) {
       if (err.response?.status === 409) setErrors({ email: t("An account already exists with this email.") });
+      else if (err.response?.data?.needPassword) setErrors({ password: apiErrorMessage(err) });
       else toast.error(apiErrorMessage(err));
     } finally {
       setSaving(false);
@@ -77,6 +84,11 @@ function ProfileForm() {
       <Field label={t("Email")} htmlFor="s-email" error={errors.email}>
         <input id="s-email" type="email" autoComplete="email" value={form.email} onChange={set("email")} className={`input ${errors.email ? "input-error" : ""}`} />
       </Field>
+      {emailChanged && (
+        <Field label={t("Password")} htmlFor="s-email-password" error={errors.password} hint={t("Required to change your email.")}>
+          <PasswordInput id="s-email-password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} invalid={!!errors.password} />
+        </Field>
+      )}
       <div className="flex justify-end">
         <button type="submit" className="btn-primary" disabled={saving || !changed}>
           {saving && <Spinner />}
@@ -88,6 +100,7 @@ function ProfileForm() {
 }
 
 function PasswordForm() {
+  const { user, login } = useAuth();
   const toast = useToast();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -105,7 +118,9 @@ function PasswordForm() {
 
     setSaving(true);
     try {
-      await api.put("/user/me/password", { currentPassword: current, newPassword: next });
+      const res = await api.put("/user/me/password", { currentPassword: current, newPassword: next });
+      // Other devices are signed out; this one keeps going with the new token
+      if (res.data.token) login(res.data.token, user);
       setCurrent("");
       setNext("");
       toast.success(t("Password changed"));

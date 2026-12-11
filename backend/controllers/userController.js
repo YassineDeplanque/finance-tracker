@@ -1,22 +1,36 @@
 import { pool } from "../config/db.js";
 import argon2 from "argon2";
-import jwt from "jsonwebtoken";
+import { signToken } from "../middlewares/auth.js";
 import {
     newRecoveryKey, hashRecoveryKey, recoveryKeyMatches,
     newResetToken, hashResetToken, RESET_MINUTES,
 } from "../lib/recovery.js";
 import { sendMail, mailConfigured, appUrl } from "../lib/mailer.js";
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const MIN_PASSWORD = 8;
+const passwordOk = (p) => typeof p === "string" && p.length >= MIN_PASSWORD;
+
 // ====================== REGISTER ======================
 
 export const insertUser = async (req, res) => {
-    let { name, lastname, email, password } = req.body;
+    const name = String(req.body.name || "").trim();
+    const lastname = String(req.body.lastname || "").trim();
+    const email = String(req.body.email || "").trim();
+    const { password } = req.body;
 
     if (!name || !lastname || !email || !password) {
         return res.status(400).json({
             success: false,
             message: "All fields must be filled."
         });
+    }
+    if (!EMAIL_RE.test(email) || name.length > 100 || lastname.length > 100 || email.length > 255) {
+        return res.status(400).json({ success: false, message: "Enter a valid email address." });
+    }
+    if (!passwordOk(password)) {
+        return res.status(400).json({ success: false, message: `Use at least ${MIN_PASSWORD} characters.` });
     }
 
     try {
@@ -97,14 +111,7 @@ export const login = async (req, res) => {
             });
         }
 
-        const token = jwt.sign(
-            {
-                userId: user.id,
-                email: user.email
-            },
-            process.env.JWT_SECRET,
-            { expiresIn: "1d" }
-        );
+        const token = signToken(user);
 
         return res.status(200).json({
             success: true,
@@ -139,12 +146,7 @@ export const logout = (req, res) => {
 
 // ====================== ACCOUNT ======================
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 const publicUser = (u) => ({ id: u.id, name: u.name, lastname: u.lastname, email: u.email });
-
-const MIN_PASSWORD = 8;
-const passwordOk = (p) => typeof p === "string" && p.length >= MIN_PASSWORD;
 
 const findUser = async (id) => {
     const [rows] = await pool.execute("SELECT * FROM user WHERE id = ?", [id]);
@@ -167,11 +169,25 @@ export const updateMe = async (req, res) => {
     const lastname = String(req.body.lastname || "").trim();
     const email = String(req.body.email || "").trim();
 
-    if (!name || !lastname || !EMAIL_RE.test(email)) {
+    if (!name || !lastname || !EMAIL_RE.test(email) || name.length > 100 || lastname.length > 100 || email.length > 255) {
         return res.status(400).json({ success: false, message: "First name, last name and a valid email required." });
     }
 
     try {
+        // A new email lets "forgot password" send the reset link elsewhere: an
+        // open session alone must not be enough to change it.
+        const user = await findUser(req.user.userId);
+        if (!user) return res.status(404).json({ success: false, message: "Account not found." });
+        if (email.toLowerCase() !== user.email.toLowerCase()) {
+            const { password } = req.body;
+            if (!password) {
+                return res.status(400).json({ success: false, message: "Enter your password to change your email.", needPassword: true });
+            }
+            if (!(await argon2.verify(user.password, String(password)))) {
+                return res.status(400).json({ success: false, message: "Password is incorrect.", needPassword: true });
+            }
+        }
+
         const [taken] = await pool.execute("SELECT id FROM user WHERE email = ? AND id <> ?", [email, req.user.userId]);
         if (taken.length > 0) {
             return res.status(409).json({ success: false, message: "An account already exists with this email." });
@@ -191,7 +207,7 @@ export const updateMe = async (req, res) => {
 export const changePassword = async (req, res) => {
     const { currentPassword, newPassword } = req.body;
 
-    if (!currentPassword || !newPassword || String(newPassword).length < 8) {
+    if (!currentPassword || !passwordOk(newPassword)) {
         return res.status(400).json({ success: false, message: "Current password and a new password of at least 8 characters required." });
     }
 
@@ -201,10 +217,11 @@ export const changePassword = async (req, res) => {
             return res.status(400).json({ success: false, message: "Current password is incorrect." });
         }
 
-        const hash = await argon2.hash(newPassword, { type: argon2.argon2id });
-        await pool.execute("UPDATE user SET password = ? WHERE id = ?", [hash, user.id]);
+        // Signs out every other device; this one gets a fresh token
+        await setPassword(user.id, newPassword);
+        const token = signToken({ ...user, session_version: user.session_version + 1 });
 
-        return res.status(200).json({ success: true, message: "Password changed" });
+        return res.status(200).json({ success: true, message: "Password changed", token });
     } catch (err) {
         console.error("Error changing password:", err);
         return res.status(500).json({ success: false, message: "Server error" });
@@ -238,9 +255,10 @@ export const deleteMe = async (req, res) => {
 
 const setPassword = async (userId, password) => {
     const hash = await argon2.hash(password, { type: argon2.argon2id });
-    // A new password also cancels any reset link still pending
+    // A new password also cancels any reset link still pending, and ends every
+    // session opened with the old one
     await pool.execute(
-        "UPDATE user SET password = ?, reset_token_hash = NULL, reset_expires = NULL WHERE id = ?",
+        "UPDATE user SET password = ?, reset_token_hash = NULL, reset_expires = NULL, session_version = session_version + 1 WHERE id = ?",
         [hash, userId]
     );
 };

@@ -632,5 +632,8 @@
   "Automatic follows your phone or computer: dark when it is in dark mode.": "Automatique suit votre téléphone ou ordinateur : sombre quand il est en mode sombre.",
   "Automatic": "Automatique",
   "Light": "Clair",
-  "Dark": "Sombre"
+  "Dark": "Sombre",
+  "Enter your password to change your email.": "Saisissez votre mot de passe pour changer d'e-mail.",
+  "Required to change your email.": "Nécessaire pour changer d'e-mail.",
+  "Use at least 8 characters.": "Utilisez au moins 8 caractères."
 }

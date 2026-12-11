@@ -1,7 +1,6 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import session from 'express-session';
 import transactionRoutes from './routes/transactionRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import budgetRoutes from './routes/budgetRoutes.js';
@@ -14,11 +13,32 @@ import { startMailKeepAlive } from './lib/mailer.js';
 
 dotenv.config();
 
+// Without it anyone could sign their own sign-in tokens
+if (!process.env.JWT_SECRET) {
+    console.error("JWT_SECRET is missing: set a long random value (e.g. openssl rand -hex 32).");
+    process.exit(1);
+}
+if (process.env.JWT_SECRET.length < 32) {
+    console.warn("JWT_SECRET is short: use at least 32 random characters (e.g. openssl rand -hex 32).");
+}
+
 const port = process.env.PORT;
 
 const app = express();
 
 app.set("trust proxy", 1);
+app.disable("x-powered-by");
+
+// The API only answers JSON: forbid browsers from sniffing, framing or caching it
+app.use((req, res, next) => {
+    res.set({
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+        "Cache-Control": "no-store",
+    });
+    next();
+});
 
 app.use(cors({
     origin: process.env.CLIENT_URL,
@@ -35,18 +55,6 @@ app.get("/health", (req, res) => {
         time: new Date().toISOString()
     });
 });
-
-app.use(session({
-    secret: process.env.SESSION_SECRET || "dev-secret-key",
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-        secure: true,
-        httpOnly: true,
-        sameSite: "none",
-        maxAge: 1000 * 60 * 60 * 24
-    }
-}));
 
 app.use('/transaction', transactionRoutes);
 app.use('/user', userRoutes);

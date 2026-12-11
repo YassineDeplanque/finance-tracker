@@ -113,7 +113,7 @@ docker run -d --name finance-mysql --restart unless-stopped \
   mysql:8.4
 ```
 
-`backend/finance.sql` creates the tables (`user`, `income`, `expenses`, `budget`) with a few sample rows.
+`backend/finance.sql` creates the tables (`user`, `income`, `expenses`, `budget`), empty: create your own account from the sign-up page.
 
 **Existing database?** The API applies the missing migrations of `backend/migrations/` by itself when it starts (they are listed in a `schema_migrations` table). To apply them by hand instead, run them in order. For example, `001_decimal_notes_budgets.sql` switches amounts to `DECIMAL`, adds notes and creates the `budget` table; `002_recurring.sql` adds recurring payments; `003_bank_import.sql` adds statement imports; `004_goals.sql` adds savings goals.
 
@@ -138,7 +138,6 @@ DB_NAME=finance
 DB_SSL=false                       # true for most hosted databases
 
 JWT_SECRET=a-long-random-string    # e.g. openssl rand -hex 32
-SESSION_SECRET=a-long-random-string
 
 # Optional: password reset emails (Brevo, free plan 300 emails/day).
 # Without them, the "Email link" option answers that email reset is unavailable
@@ -186,9 +185,9 @@ npm start
 ## 🚀 Deployment notes
 
 - Set `CLIENT_URL` to the deployed frontend URL and `REACT_APP_API_URL` to the deployed API URL.
-- Set `DB_SSL=true` if the database provider requires SSL.
+- Set `DB_SSL=true` if the database provider requires SSL. The certificate is verified (TLS 1.2+), so it must be a publicly trusted one, as TiDB Cloud's is.
 - Set `TZ` (e.g. `TZ=Europe/Paris`) on the API server so recurring payments are added on the right day.
-- Use long random values for `JWT_SECRET` and `SESSION_SECRET`.
+- Use a long random value for `JWT_SECRET` (at least 32 characters): the API refuses to start without one.
 - Rate limiting keys on `CF-Connecting-IP` when present (Render serves through Cloudflare), otherwise on the client IP (`trust proxy` is 1).
 - For password reset emails, set `BREVO_API_KEY` and `MAIL_FROM` (verified in Brevo) on the API server.
 - Brevo turns an API key off after 90 days without use: when no email went out for 60 days, the API sends a short check to `MAIL_FROM` (never to users). The date of the last email is kept in the `app_state` table.
